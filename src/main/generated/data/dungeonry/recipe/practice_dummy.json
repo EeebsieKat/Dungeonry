@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "F": "#minecraft:wooden_fences",
+    "H": "minecraft:hay_block"
+  },
+  "pattern": [
+    "H",
+    "F"
+  ],
+  "result": {
+    "id": "dungeonry:practice_dummy"
+  }
+}

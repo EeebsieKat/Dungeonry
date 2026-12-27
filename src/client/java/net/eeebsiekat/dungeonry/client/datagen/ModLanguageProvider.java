@@ -1,0 +1,28 @@
+package net.eeebsiekat.dungeonry.client.datagen;
+
+import java.util.concurrent.CompletableFuture;
+
+import net.minecraft.core.HolderLookup;
+
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
+
+import net.eeebsiekat.dungeonry.block.ModBlocks;
+import net.eeebsiekat.dungeonry.entity.ModEntities;
+import net.eeebsiekat.dungeonry.item.ModItems;
+
+public class ModLanguageProvider extends FabricLanguageProvider {
+    public ModLanguageProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+        super(output, registries);
+    }
+
+    @Override
+    public void generateTranslations(HolderLookup.Provider registries, TranslationBuilder translations) {
+        translations.add(ModBlocks.BOUNTY_BOARD, "Bounty Board");
+        translations.add(ModBlocks.DUNGEON_DOOR, "Dungeon Door");
+        translations.add(ModItems.WINTERHORN_SPEAR, "Winterhorn Spear");
+        translations.add(ModItems.PRACTICE_DUMMY, "Practice Dummy");
+        translations.add(ModEntities.PRACTICE_DUMMY, "Practice Dummy");
+        translations.add("enchantment.dungeonry.skyward", "Skyward");
+    }
+}

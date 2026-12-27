@@ -1,0 +1,246 @@
+package net.eeebsiekat.dungeonry.dungeon;
+
+import static net.minecraft.commands.Commands.literal;
+import static net.minecraft.commands.Commands.argument;
+
+import java.util.*;
+
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.eeebsiekat.dungeonry.Dungeonry;
+import net.eeebsiekat.dungeonry.level.Levels;
+import net.eeebsiekat.dungeonry.block.ModBlocks;
+import net.eeebsiekat.dungeonry.block.custom.DungeonDoorBlock;
+import net.eeebsiekat.dungeonry.block.entity.DungeonDoorBlockEntity;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.Vec3;
+
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+
+import xyz.nucleoid.fantasy.Fantasy;
+import xyz.nucleoid.fantasy.RuntimeLevelConfig;
+import xyz.nucleoid.fantasy.RuntimeLevelHandle;
+import xyz.nucleoid.fantasy.util.VoidChunkGenerator;
+
+public final class Dungeons {
+    private static final int MAX_ACTIVE = 3;
+    private static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
+    private static final Set<ServerPlayer> DOWNED = new HashSet<>();
+
+    private record ReturnPoint(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch) {
+        static final Codec<ReturnPoint> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(ReturnPoint::dimension),
+                Vec3.CODEC.fieldOf("pos").forGetter(ReturnPoint::pos),
+                Codec.FLOAT.fieldOf("yaw").forGetter(ReturnPoint::yaw),
+                Codec.FLOAT.fieldOf("pitch").forGetter(ReturnPoint::pitch)
+        ).apply(instance, ReturnPoint::new));
+    }
+
+    private static final AttachmentType<ReturnPoint> RETURN = AttachmentRegistry.<ReturnPoint>create(
+            Identifier.fromNamespaceAndPath(Dungeonry.MOD_ID, "dungeon_return"),
+            builder -> builder.persistent(ReturnPoint.CODEC));
+
+    private static final List<RuntimeLevelHandle> RUNS = new ArrayList<>();
+    private static final Map<RuntimeLevelHandle, Vec3> SPAWNS = new HashMap<>();
+
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(Dungeons::tick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> RUNS.clear());
+        ServerLivingEntityEvents.ALLOW_DEATH.register(Dungeons::allowDeath);
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            if (handler.player.hasAttached(RETURN)) {
+                sendBack(handler.player);
+            }
+        });
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
+                dispatcher.register(literal("dungeon")
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                        .then(literal("leave").executes(Dungeons::leave))
+                        .then(literal("reload").executes(context -> DungeonTypes.load() ? 1 : 0))
+                        .then(literal("place").then(argument("pos", BlockPosArgument.blockPos())
+                                .then(argument("type", StringArgument.word())
+                                        .then(argument("level", StringArgument.word()).executes(Dungeons::place)))))));
+    }
+
+    private static int leave(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+
+        if (!player.hasAttached(RETURN)) {
+            return fail(context, "You're not in a dungeon");
+        }
+
+        sendBack(player);
+        return 1;
+    }
+
+    private static void sendBack(ServerPlayer player) {
+        ReturnPoint point = player.getAttached(RETURN);
+        MinecraftServer server = player.level().getServer();
+        ServerLevel target = server.getLevel(point.dimension());
+
+        if (target == null) {
+            target = server.overworld();
+        }
+
+        player.removeAttached(RETURN);
+        player.teleport(new TeleportTransition(target, point.pos(), Vec3.ZERO,
+                point.yaw(), point.pitch(), TeleportTransition.DO_NOTHING));
+    }
+
+    private static void tick(MinecraftServer server) {
+        for (ServerPlayer player : DOWNED) {
+            if (!player.hasDisconnected() && player.hasAttached(RETURN)) {
+                sendBack(player);
+                player.resetFallDistance();
+                player.sendSystemMessage(Component.literal("You went down and were pulled out"));
+            }
+        }
+
+        DOWNED.clear();
+
+        RUNS.removeIf(run -> {
+            if (!run.asLevel().players().isEmpty()) {
+                return false;
+            }
+
+            run.delete();
+            return true;
+        });
+    }
+
+    private static int fail(CommandContext<CommandSourceStack> context, String message) {
+        context.getSource().sendFailure(Component.literal(message));
+        return 0;
+    }
+
+    public static boolean isActive(RuntimeLevelHandle run) {
+        return RUNS.contains(run);
+    }
+
+    public static RuntimeLevelHandle create(MinecraftServer server, DungeonTypes.Type type) {
+        Optional<StructureTemplate> template =
+                server.getStructureTemplateManager().get(Identifier.parse(type.structure()));
+
+        if (RUNS.size() >= MAX_ACTIVE || template.isEmpty()) {
+            return null;
+        }
+
+        RuntimeLevelHandle run = Fantasy.get(server).openTemporaryLevel(new RuntimeLevelConfig()
+                .setGenerator(new VoidChunkGenerator(server))
+                .setDifficulty(Difficulty.NORMAL)
+                .setGameRule(GameRules.KEEP_INVENTORY, true));
+        template.get().placeInWorld(run.asLevel(), ORIGIN, ORIGIN, new StructurePlaceSettings(),
+                run.asLevel().getRandom(), Block.UPDATE_CLIENTS);
+        RUNS.add(run);
+        SPAWNS.put(run, new Vec3(ORIGIN.getX() + template.get().getSize().getX() / 2.0, ORIGIN.getY() + 1,
+                ORIGIN.getZ() + template.get().getSize().getZ() / 2.0));
+        return run;
+    }
+
+    public static void send(ServerPlayer player, RuntimeLevelHandle run, Vec3 returnPos, float returnYaw) {
+        heal(player);
+        player.setAttached(RETURN, new ReturnPoint(player.level().dimension(), returnPos, returnYaw, 0));
+        teleport(player, run.asLevel(), SPAWNS.get(run), 0);
+    }
+
+    public static void teleport(ServerPlayer player, ServerLevel level, Vec3 pos, float yaw) {
+        player.teleport(new TeleportTransition(level, pos, Vec3.ZERO, yaw, 0, TeleportTransition.DO_NOTHING));
+    }
+
+    private static int place(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        BlockPos pos = BlockPosArgument.getBlockPos(context, "pos");
+        String type = StringArgument.getString(context, "type");
+        String number = StringArgument.getString(context, "level");
+
+        if (DungeonTypes.byId(type) == null) {
+            return fail(context, "No dungeon type called " + type);
+        }
+
+        if (!number.matches("[0-9]{1,2}") || Integer.parseInt(number) < Levels.MIN
+                || Integer.parseInt(number) > Levels.MAX) {
+            return fail(context, "Level must be " + Levels.MIN + " to " + Levels.MAX);
+        }
+
+        Direction facing = Direction.fromYRot(context.getSource().getRotation().y).getOpposite();
+        ServerLevel level = context.getSource().getLevel();
+
+        for (int col = 0; col <= 4; col++) {
+            for (int row = 0; row <= 3; row++) {
+                level.setBlock(DungeonDoorBlock.part(pos, facing, col, row), ModBlocks.DUNGEON_DOOR.defaultBlockState()
+                        .setValue(DungeonDoorBlock.FACING, facing)
+                        .setValue(DungeonDoorBlock.COL, col)
+                        .setValue(DungeonDoorBlock.ROW, row), Block.UPDATE_ALL);
+            }
+        }
+
+        if (level.getBlockEntity(pos) instanceof DungeonDoorBlockEntity door) {
+            door.setup(type, Integer.parseInt(number));
+        }
+
+        return 1;
+    }
+
+    public static boolean isInside(ServerPlayer player) {
+        return player.hasAttached(RETURN);
+    }
+
+    private static boolean allowDeath(LivingEntity entity, DamageSource source, float amount) {
+        if (entity instanceof ServerPlayer player && isInside(player)) {
+            player.setHealth(player.getMaxHealth());
+            player.clearFire();
+            DOWNED.add(player);
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void heal(ServerPlayer player) {
+        player.setHealth(player.getMaxHealth());
+        player.getFoodData().setFoodLevel(20);
+        player.getFoodData().setSaturation(5.0F);
+        player.clearFire();
+        player.setAirSupply(player.getMaxAirSupply());
+        player.resetFallDistance();
+
+        for (MobEffectInstance effect : List.copyOf(player.getActiveEffects())) {
+            if (effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) {
+                player.removeEffect(effect.getEffect());
+            }
+        }
+    }
+}

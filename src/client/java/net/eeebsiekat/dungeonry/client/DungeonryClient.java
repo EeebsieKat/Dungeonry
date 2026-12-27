@@ -1,0 +1,64 @@
+package net.eeebsiekat.dungeonry.client;
+
+import java.util.List;
+
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.resources.ResourceKey;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+
+import net.eeebsiekat.dungeonry.Dungeonry;
+import net.eeebsiekat.dungeonry.block.entity.ModBlockEntities;
+import net.eeebsiekat.dungeonry.client.hud.PartyHud;
+import net.eeebsiekat.dungeonry.client.render.block.DungeonDoorModel;
+import net.eeebsiekat.dungeonry.client.render.block.DungeonDoorRenderer;
+import net.eeebsiekat.dungeonry.client.render.entity.PracticeDummyModel;
+import net.eeebsiekat.dungeonry.client.render.entity.PracticeDummyRenderer;
+import net.eeebsiekat.dungeonry.client.screen.BoardScreen;
+import net.eeebsiekat.dungeonry.client.screen.LobbyScreen;
+import net.eeebsiekat.dungeonry.entity.custom.PracticeDummy;
+import net.eeebsiekat.dungeonry.network.BoardPayload;
+import net.eeebsiekat.dungeonry.network.LobbyPayload;
+import net.eeebsiekat.dungeonry.network.PartyPayload;
+
+public class DungeonryClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        registerRenderers();
+        registerNetworking();
+        HudElementRegistry.addLast(Dungeonry.id("party"), PartyHud::extract);
+    }
+
+    private static void registerRenderers() {
+        ModelLayerRegistry.registerModelLayer(PracticeDummyModel.LAYER, PracticeDummyModel::createBodyLayer);
+        ResourceKey<EntityRendererProvider<?>> dummyKey =
+                ResourceKey.create(ClientRegistries.ENTITY_RENDERER, Dungeonry.id("practice_dummy"));
+        EntityRendererProvider<PracticeDummy> dummyRenderer = PracticeDummyRenderer::new;
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, dummyKey, dummyRenderer);
+
+        ModelLayerRegistry.registerModelLayer(DungeonDoorModel.LAYER, DungeonDoorModel::createBodyLayer);
+        BlockEntityRenderers.register(
+                (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                ModBlockEntities.DUNGEON_DOOR, DungeonDoorRenderer::new);
+    }
+
+    private static void registerNetworking() {
+        ClientPlayNetworking.registerGlobalReceiver(PartyPayload.TYPE,
+                (payload, context) -> PartyHud.members = payload.members());
+        ClientPlayNetworking.registerGlobalReceiver(BoardPayload.TYPE,
+                (payload, context) -> context.client().gui.setScreen(new BoardScreen(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(LobbyPayload.TYPE,
+                (payload, context) -> LobbyScreen.receive(context.client(), payload));
+        ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> PartyHud.members = List.of());
+    }
+}

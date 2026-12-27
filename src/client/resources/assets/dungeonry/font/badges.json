@@ -1,0 +1,27 @@
+{
+  "providers": [
+    { "type": "bitmap", "file": "dungeonry:font/star.png", "height": 8, "ascent": 7, "chars": ["\uE000"] },
+    { "type": "bitmap", "file": "dungeonry:font/check.png", "height": 8, "ascent": 7, "chars": ["\uE001"] },
+    { "type": "bitmap", "file": "dungeonry:font/hammer.png", "height": 8, "ascent": 7, "chars": ["\uE002"] },
+    { "type": "bitmap", "file": "dungeonry:font/heart.png", "height": 8, "ascent": 7, "chars": ["\uE003"] },
+    { "type": "bitmap", "file": "dungeonry:font/crown.png", "height": 8, "ascent": 7, "chars": ["\uE004"] },
+    { "type": "bitmap", "file": "dungeonry:font/gem.png", "height": 8, "ascent": 7, "chars": ["\uE005"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/joker.png",   "height": 8, "ascent": 7, "chars": ["\uE100"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/ace.png",     "height": 8, "ascent": 7, "chars": ["\uE101"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/2.png",       "height": 8, "ascent": 7, "chars": ["\uE102"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/3.png",       "height": 8, "ascent": 7, "chars": ["\uE103"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/4.png",       "height": 8, "ascent": 7, "chars": ["\uE104"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/5.png",       "height": 8, "ascent": 7, "chars": ["\uE105"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/6.png",       "height": 8, "ascent": 7, "chars": ["\uE106"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/7.png",       "height": 8, "ascent": 7, "chars": ["\uE107"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/8.png",       "height": 8, "ascent": 7, "chars": ["\uE108"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/9.png",       "height": 8, "ascent": 7, "chars": ["\uE109"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/10.png",      "height": 8, "ascent": 7, "chars": ["\uE10A"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/jack.png",    "height": 8, "ascent": 7, "chars": ["\uE10B"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/queen.png",   "height": 8, "ascent": 7, "chars": ["\uE10C"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/king.png",    "height": 8, "ascent": 7, "chars": ["\uE10D"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/knight.png",  "height": 8, "ascent": 7, "chars": ["\uE10E"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/warrior.png", "height": 8, "ascent": 7, "chars": ["\uE10F"] },
+    { "type": "bitmap", "file": "dungeonry:font/cards/wizard.png",  "height": 8, "ascent": 7, "chars": ["\uE110"] }
+  ]
+}

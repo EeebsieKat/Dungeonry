@@ -1,0 +1,37 @@
+package net.eeebsiekat.dungeonry.item;
+
+import java.util.function.Function;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
+
+import net.eeebsiekat.dungeonry.Dungeonry;
+import net.eeebsiekat.dungeonry.block.ModBlocks;
+import net.eeebsiekat.dungeonry.item.custom.PracticeDummyItem;
+
+public final class ModItems {
+    public static final Item BOUNTY_BOARD = register("bounty_board",
+            properties -> new BlockItem(ModBlocks.BOUNTY_BOARD, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
+    public static final Item WINTERHORN_SPEAR = register("winterhorn_spear", Item::new,
+            new Item.Properties().spear(ToolMaterial.IRON,
+                    0.95F, 0.95F, 0.6F, 2.5F, 11.0F, 6.75F, 5.1F, 11.25F, 4.6F));
+
+    public static final Item PRACTICE_DUMMY = register("practice_dummy", PracticeDummyItem::new,
+            new Item.Properties().stacksTo(16));
+
+    private static Item register(String name, Function<Item.Properties, Item> factory,
+                                 Item.Properties properties) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Dungeonry.id(name));
+        return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+    }
+
+    public static void register() {
+    }
+}
