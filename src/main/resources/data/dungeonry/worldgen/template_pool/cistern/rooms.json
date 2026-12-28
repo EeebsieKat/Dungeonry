@@ -12,6 +12,8 @@
     { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/aqueduct", "processors": "minecraft:empty", "projection": "rigid" } },
     { "weight": 3, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/vault", "processors": "minecraft:empty", "projection": "rigid" } },
     { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/gallery", "processors": "minecraft:empty", "projection": "rigid" } },
-    { "weight": 1, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/grand_hall", "processors": "minecraft:empty", "projection": "rigid" } }
+    { "weight": 1, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/grand_hall", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 2, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/flooded_library", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 1, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/sewer_junction", "processors": "minecraft:empty", "projection": "rigid" } }
   ]
 }

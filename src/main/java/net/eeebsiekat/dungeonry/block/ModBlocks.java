@@ -21,8 +21,7 @@ public final class ModBlocks {
     public static final Block DUNGEON_DOOR = register("dungeon_door", DungeonDoorBlock::new,
             BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noOcclusion().noLootTable());
 
-    private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory,
-                                  BlockBehaviour.Properties properties) {
+    private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Dungeonry.id(name));
         return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
     }

@@ -4,6 +4,7 @@ import static net.minecraft.commands.Commands.literal;
 import static net.minecraft.commands.Commands.argument;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -53,6 +54,10 @@ import xyz.nucleoid.fantasy.Fantasy;
 import xyz.nucleoid.fantasy.RuntimeLevelConfig;
 import xyz.nucleoid.fantasy.RuntimeLevelHandle;
 import xyz.nucleoid.fantasy.util.VoidChunkGenerator;
+
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 
 public final class Dungeons {
     private static final int MAX_ACTIVE = 3;
@@ -152,23 +157,41 @@ public final class Dungeons {
     }
 
     public static RuntimeLevelHandle create(MinecraftServer server, DungeonTypes.Type type) {
-        Optional<StructureTemplate> template =
-                server.getStructureTemplateManager().get(Identifier.parse(type.structure()));
+        Identifier id = Identifier.parse(type.structure());
+        Optional<Holder.Reference<StructureTemplatePool>> pool = server.registryAccess()
+                .lookupOrThrow(Registries.TEMPLATE_POOL)
+                .get(ResourceKey.create(Registries.TEMPLATE_POOL, id));
+        Optional<StructureTemplate> template = server.getStructureTemplateManager().get(id);
 
-        if (RUNS.size() >= MAX_ACTIVE || template.isEmpty()) {
+        if (RUNS.size() >= MAX_ACTIVE || pool.isEmpty() && template.isEmpty()) {
             return null;
         }
 
         RuntimeLevelHandle run = Fantasy.get(server).openTemporaryLevel(new RuntimeLevelConfig()
+                .setSeed(ThreadLocalRandom.current().nextLong())
                 .setGenerator(new VoidChunkGenerator(server))
                 .setDifficulty(Difficulty.NORMAL)
                 .setGameRule(GameRules.KEEP_INVENTORY, true));
-        template.get().placeInWorld(run.asLevel(), ORIGIN, ORIGIN, new StructurePlaceSettings(),
-                run.asLevel().getRandom(), Block.UPDATE_CLIENTS);
+
+        Vec3 spawn = pool.isPresent()
+                ? DungeonGenerator.generate(run.asLevel(), pool.get(), ORIGIN)
+                : placeRoom(run.asLevel(), template.get());
+
+        if (spawn == null) {
+            run.delete();
+            return null;
+        }
+
         RUNS.add(run);
-        SPAWNS.put(run, new Vec3(ORIGIN.getX() + template.get().getSize().getX() / 2.0, ORIGIN.getY() + 1,
-                ORIGIN.getZ() + template.get().getSize().getZ() / 2.0));
+        SPAWNS.put(run, spawn);
         return run;
+    }
+
+    private static Vec3 placeRoom(ServerLevel level, StructureTemplate template) {
+        template.placeInWorld(level, ORIGIN, ORIGIN, new StructurePlaceSettings(),
+                level.getRandom(), Block.UPDATE_CLIENTS);
+        return new Vec3(ORIGIN.getX() + template.getSize().getX() / 2.0, ORIGIN.getY() + 1,
+                ORIGIN.getZ() + template.getSize().getZ() / 2.0);
     }
 
     public static void send(ServerPlayer player, RuntimeLevelHandle run, Vec3 returnPos, float returnYaw) {
