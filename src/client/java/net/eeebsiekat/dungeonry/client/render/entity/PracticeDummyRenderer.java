@@ -7,6 +7,8 @@ import java.util.concurrent.CompletableFuture;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
+import net.eeebsiekat.dungeonry.client.compat.EarsDummyLayer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.PlayerSkinRenderCache;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -36,6 +38,9 @@ public class PracticeDummyRenderer
         skinCache = context.getPlayerSkinRenderCache();
         addLayer(new PostLayer(this,
                 new PracticeDummyModel(context.bakeLayer(PracticeDummyModel.LAYER), true)));
+        if (FabricLoader.getInstance().isModLoaded("ears")) {
+            addLayer(new EarsDummyLayer(this, context));
+        }
     }
 
     private static final class PostLayer extends RenderLayer<PracticeDummyRenderState, PracticeDummyModel> {
@@ -79,6 +84,7 @@ public class PracticeDummyRenderer
         PlayerSkin skin = skinFor(dummy);
         state.skin = skin == null ? null : skin.body().texturePath();
         state.slim = skin != null && skin.model() == PlayerModelType.SLIM;
+        state.playerSkin = skin;
     }
 
     private PlayerSkin skinFor(PracticeDummy dummy) {

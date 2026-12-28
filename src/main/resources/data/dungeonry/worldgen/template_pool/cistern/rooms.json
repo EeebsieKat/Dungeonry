@@ -1,0 +1,17 @@
+{
+  "fallback": "dungeonry:cistern/caps",
+  "elements": [
+    { "weight": 6, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/hall", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 5, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/corner", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/junction", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/stairs", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/reservoir", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 5, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/atrium", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/drop", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/sluice", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/aqueduct", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 3, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/vault", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/gallery", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 1, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:cistern/grand_hall", "processors": "minecraft:empty", "projection": "rigid" } }
+  ]
+}
