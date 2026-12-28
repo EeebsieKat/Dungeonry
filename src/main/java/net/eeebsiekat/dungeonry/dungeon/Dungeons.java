@@ -35,6 +35,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -64,12 +65,13 @@ public final class Dungeons {
     private static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
     private static final Set<ServerPlayer> DOWNED = new HashSet<>();
 
-    private record ReturnPoint(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch) {
+    private record ReturnPoint(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch, GameType mode) {
         static final Codec<ReturnPoint> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(ReturnPoint::dimension),
                 Vec3.CODEC.fieldOf("pos").forGetter(ReturnPoint::pos),
                 Codec.FLOAT.fieldOf("yaw").forGetter(ReturnPoint::yaw),
-                Codec.FLOAT.fieldOf("pitch").forGetter(ReturnPoint::pitch)
+                Codec.FLOAT.fieldOf("pitch").forGetter(ReturnPoint::pitch),
+                GameType.CODEC.optionalFieldOf("mode", GameType.SURVIVAL).forGetter(ReturnPoint::mode)
         ).apply(instance, ReturnPoint::new));
     }
 
@@ -124,6 +126,7 @@ public final class Dungeons {
         player.removeAttached(RETURN);
         player.teleport(new TeleportTransition(target, point.pos(), Vec3.ZERO,
                 point.yaw(), point.pitch(), TeleportTransition.DO_NOTHING));
+        player.setGameMode(point.mode());
     }
 
     private static void tick(MinecraftServer server) {
@@ -170,6 +173,7 @@ public final class Dungeons {
         RuntimeLevelHandle run = Fantasy.get(server).openTemporaryLevel(new RuntimeLevelConfig()
                 .setSeed(ThreadLocalRandom.current().nextLong())
                 .setGenerator(new VoidChunkGenerator(server))
+                .setGameRule(GameRules.MOB_GRIEFING, false)
                 .setDifficulty(Difficulty.NORMAL)
                 .setGameRule(GameRules.KEEP_INVENTORY, true));
 
@@ -196,8 +200,10 @@ public final class Dungeons {
 
     public static void send(ServerPlayer player, RuntimeLevelHandle run, Vec3 returnPos, float returnYaw) {
         heal(player);
-        player.setAttached(RETURN, new ReturnPoint(player.level().dimension(), returnPos, returnYaw, 0));
+        player.setAttached(RETURN, new ReturnPoint(player.level().dimension(), returnPos, returnYaw, 0,
+                player.gameMode.getGameModeForPlayer()));
         teleport(player, run.asLevel(), SPAWNS.get(run), 0);
+        player.setGameMode(GameType.ADVENTURE);
     }
 
     public static void teleport(ServerPlayer player, ServerLevel level, Vec3 pos, float yaw) {

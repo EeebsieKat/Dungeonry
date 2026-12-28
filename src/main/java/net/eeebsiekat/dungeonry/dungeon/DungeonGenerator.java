@@ -1,6 +1,7 @@
 package net.eeebsiekat.dungeonry.dungeon;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
@@ -27,8 +28,9 @@ import net.eeebsiekat.dungeonry.Dungeonry;
 
 final class DungeonGenerator {
     private static final Identifier START = Dungeonry.id("start");
+    private static final Identifier SEWER = Dungeonry.id("sewer");
     private static final Identifier CAP = Dungeonry.id("cistern/cap");
-    private static final BlockPos CAP_ANCHOR = new BlockPos(3, 0, 1);
+    private static final Identifier SEWER_CAP = Dungeonry.id("cistern/sewer_cap");
     private static final int DEPTH = 20;
     private static final int CHUNK_RADIUS = 9;
 
@@ -40,30 +42,28 @@ final class DungeonGenerator {
         List<JigsawBlockEntity> jigsaws = findJigsaws(level, origin);
 
         // Find every open door before changing any blocks
-        List<BlockPos> openDoors = jigsaws.stream()
-                .map(BlockEntity::getBlockPos)
-                .filter(pos -> isOpen(level, pos))
+        List<JigsawBlockEntity> openDoors = jigsaws.stream()
+                .filter(jigsaw -> isOpen(level, jigsaw.getBlockPos()))
                 .toList();
 
         Vec3 spawn = null;
 
         for (JigsawBlockEntity jigsaw : jigsaws) {
-            BlockPos pos = jigsaw.getBlockPos();
-
             if (jigsaw.getName().equals(START)) {
-                spawn = Vec3.atBottomCenterOf(pos.above(2));
+                spawn = Vec3.atBottomCenterOf(jigsaw.getBlockPos().above(2));
             }
         }
 
-        StructureTemplate cap = level.getServer().getStructureTemplateManager().get(CAP).orElseThrow();
+        openDoors = DungeonLoops.connect(level, openDoors);
 
-        for (BlockPos pos : openDoors) {
-            placeCap(level, cap, pos);
+        for (JigsawBlockEntity jigsaw : openDoors) {
+            Identifier cap = jigsaw.getName().equals(SEWER) ? SEWER_CAP : CAP;
+            placeCap(level, level.getServer().getStructureTemplateManager().get(cap).orElseThrow(),
+                    jigsaw.getBlockPos());
         }
 
         for (JigsawBlockEntity jigsaw : jigsaws) {
-            Block finalBlock = BuiltInRegistries.BLOCK.getValue(Identifier.parse(jigsaw.getFinalState()));
-            level.setBlock(jigsaw.getBlockPos(), finalBlock.defaultBlockState(), Block.UPDATE_CLIENTS);
+            setBlock(level, jigsaw.getBlockPos(), jigsaw.getFinalState());
         }
 
         return spawn;
@@ -103,18 +103,34 @@ final class DungeonGenerator {
     private static void placeCap(ServerLevel level, StructureTemplate cap, BlockPos door) {
         Direction front = level.getBlockState(door).getValue(JigsawBlock.ORIENTATION).front();
 
-        Rotation rotation = switch (front) {
-            case WEST -> Rotation.CLOCKWISE_90;
-            case NORTH -> Rotation.CLOCKWISE_180;
-            case EAST -> Rotation.COUNTERCLOCKWISE_90;
-            default -> Rotation.NONE;
-        };
+        StructureTemplate.StructureBlockInfo plug = cap
+                .filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.JIGSAW)
+                .getFirst();
+        Direction capFront = plug.state().getValue(JigsawBlock.ORIENTATION).front();
 
+        // Turn the cap so its jigsaw faces back into the room
+        Rotation rotation = Arrays.stream(Rotation.values())
+                .filter(r -> r.rotate(capFront) == front.getOpposite())
+                .findFirst()
+                .orElse(Rotation.NONE);
         StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
-        BlockPos corner = door.subtract(StructureTemplate.calculateRelativePosition(settings, CAP_ANCHOR));
+
+        // The layer behind the cap's jigsaw goes in the doorway. A one block thick cap uses the jigsaw layer
+        BlockPos behind = plug.pos().relative(capFront.getOpposite());
+        boolean thick = cap.getBoundingBox(new StructurePlaceSettings(), BlockPos.ZERO).isInside(behind);
+        BlockPos anchor = thick ? behind : plug.pos();
+
+        BlockPos corner = door.subtract(StructureTemplate.calculateRelativePosition(settings, anchor));
         cap.placeInWorld(level, corner, corner, settings, level.getRandom(), Block.UPDATE_CLIENTS);
 
-        level.setBlock(door.relative(front.getOpposite()), Blocks.MUD_BRICKS.defaultBlockState(),
-                Block.UPDATE_CLIENTS);
+        if (thick) {
+            setBlock(level, door.relative(front.getOpposite()),
+                    plug.nbt().getStringOr("final_state", "minecraft:air"));
+        }
+    }
+
+    private static void setBlock(ServerLevel level, BlockPos pos, String id) {
+        Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(id));
+        level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
     }
 }
