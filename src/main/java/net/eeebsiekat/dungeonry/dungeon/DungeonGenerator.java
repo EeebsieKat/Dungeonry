@@ -39,17 +39,27 @@ final class DungeonGenerator {
 
     record Layout(Vec3 spawn, List<Room> rooms) {}
 
-    static Vec3 generate(ServerLevel level, Holder<StructureTemplatePool> pool, BlockPos origin) {
-        if (!JigsawPlacement.generateJigsaw(level, pool, START, DEPTH, origin, true)) {
-            return null;
+    static Layout generate(ServerLevel level, Holder<StructureTemplatePool> pool, BlockPos origin) {
+        List<JigsawBlockEntity> jigsaws;
+        List<JigsawBlockEntity> openDoors;
+        List<BoundingBox> boxes;
+
+        RoomRecorder.start(level);
+
+        try {
+            if (!JigsawPlacement.generateJigsaw(level, pool, START, DEPTH, origin, true)) {
+                return null;
+            }
+
+            jigsaws = findJigsaws(level, origin);
+
+            // Find every open door before changing any blocks
+            openDoors = jigsaws.stream().filter(jigsaw -> isOpen(level, jigsaw.getBlockPos())).toList();
+
+            openDoors = DungeonLoops.connect(level, openDoors);
+        } finally {
+            boxes = RoomRecorder.stop();
         }
-
-        List<JigsawBlockEntity> jigsaws = findJigsaws(level, origin);
-
-        // Find every open door before changing any blocks
-        List<JigsawBlockEntity> openDoors = jigsaws.stream()
-                .filter(jigsaw -> isOpen(level, jigsaw.getBlockPos()))
-                .toList();
 
         Vec3 spawn = null;
 
@@ -59,7 +69,13 @@ final class DungeonGenerator {
             }
         }
 
-        openDoors = DungeonLoops.connect(level, openDoors);
+        List<Room> rooms = new ArrayList<>();
+
+        for (BoundingBox box : boxes) {
+            boolean sewer = jigsaws.stream().anyMatch(jigsaw ->
+                    jigsaw.getName().equals(SEWER) && box.isInside(jigsaw.getBlockPos()));
+            rooms.add(new Room(box, sewer));
+        }
 
         for (JigsawBlockEntity jigsaw : openDoors) {
             Identifier cap = jigsaw.getName().equals(SEWER) ? SEWER_CAP : CAP;
@@ -71,7 +87,7 @@ final class DungeonGenerator {
             setBlock(level, jigsaw.getBlockPos(), jigsaw.getFinalState());
         }
 
-        return spawn;
+        return spawn == null ? null : new Layout(spawn, rooms);
     }
 
     private static List<JigsawBlockEntity> findJigsaws(ServerLevel level, BlockPos origin) {

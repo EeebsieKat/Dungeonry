@@ -16,7 +16,9 @@ import net.eeebsiekat.dungeonry.level.Levels;
 import net.eeebsiekat.dungeonry.block.ModBlocks;
 import net.eeebsiekat.dungeonry.block.custom.DungeonDoorBlock;
 import net.eeebsiekat.dungeonry.block.entity.DungeonDoorBlockEntity;
+import net.eeebsiekat.dungeonry.network.MapPayload;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -127,6 +129,7 @@ public final class Dungeons {
         player.teleport(new TeleportTransition(target, point.pos(), Vec3.ZERO,
                 point.yaw(), point.pitch(), TeleportTransition.DO_NOTHING));
         player.setGameMode(point.mode());
+        ServerPlayNetworking.send(player, MapPayload.EMPTY);
     }
 
     private static void tick(MinecraftServer server) {
@@ -185,24 +188,26 @@ public final class Dungeons {
                 .setDifficulty(Difficulty.NORMAL)
                 .setGameRule(GameRules.KEEP_INVENTORY, true));
 
-        Vec3 spawn = pool.isPresent()
+        DungeonGenerator.Layout layout = pool.isPresent()
                 ? DungeonGenerator.generate(run.asLevel(), pool.get(), ORIGIN)
                 : placeRoom(run.asLevel(), template.get());
 
-        if (spawn == null) {
+        if (layout == null) {
             run.delete();
             return null;
         }
 
-        RUNS.add(new DungeonRun(run, spawn, ORIGIN, doorLevel));
+        RUNS.add(new DungeonRun(run, layout, ORIGIN, doorLevel));
         return run;
     }
 
-    private static Vec3 placeRoom(ServerLevel level, StructureTemplate template) {
+    private static DungeonGenerator.Layout placeRoom(ServerLevel level, StructureTemplate template) {
         template.placeInWorld(level, ORIGIN, ORIGIN, new StructurePlaceSettings(),
                 level.getRandom(), Block.UPDATE_CLIENTS);
-        return new Vec3(ORIGIN.getX() + template.getSize().getX() / 2.0, ORIGIN.getY() + 1,
+        Vec3 spawn = new Vec3(ORIGIN.getX() + template.getSize().getX() / 2.0, ORIGIN.getY() + 1,
                 ORIGIN.getZ() + template.getSize().getZ() / 2.0);
+        return new DungeonGenerator.Layout(spawn, List.of(new DungeonGenerator.Room(
+                template.getBoundingBox(new StructurePlaceSettings(), ORIGIN), false)));
     }
 
     public static void send(ServerPlayer player, RuntimeLevelHandle run, Vec3 returnPos, float returnYaw) {

@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import net.eeebsiekat.dungeonry.network.MapPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
@@ -53,9 +55,12 @@ final class DungeonRun {
     private boolean cleared;
     private int countdown = COUNTDOWN;
 
-    DungeonRun(RuntimeLevelHandle handle, Vec3 spawn, BlockPos origin, int doorLevel) {
+    private final List<DungeonGenerator.Room> rooms;
+
+    DungeonRun(RuntimeLevelHandle handle, DungeonGenerator.Layout layout, BlockPos origin, int doorLevel) {
         this.handle = handle;
-        this.spawn = spawn;
+        this.spawn = layout.spawn();
+        this.rooms = layout.rooms();
         this.doorLevel = doorLevel;
         this.bar = new ServerBossEvent(Mth.createInsecureUUID(level().getRandom()), Component.literal("Dungeon"),
                 BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
@@ -83,9 +88,13 @@ final class DungeonRun {
                         continue;
                     }
 
+                    BlockPos pos = spawner.getBlockPos();
+                    boolean sewer = rooms.stream().anyMatch(room -> room.sewer() && room.box().isInside(pos));
+                    CompoundTag config = MobGroups.config(sewer, tier, level.getRandom());
+
                     CompoundTag tag = new CompoundTag();
-                    tag.putString("normal_config", Dungeonry.MOD_ID + ":tier" + tier);
-                    tag.putString("ominous_config", Dungeonry.MOD_ID + ":tier" + tier);
+                    tag.put("normal_config", config);
+                    tag.put("ominous_config", config.copy());
                     tag.putInt("required_player_range", 10);
                     spawner.loadWithComponents(TagValueInput.create(
                             ProblemReporter.DISCARDING, level.registryAccess(), tag));
@@ -102,6 +111,10 @@ final class DungeonRun {
 
     /** Returns true when it's time to send everyone home. */
     boolean tick(MinecraftServer server) {
+        if (server.getTickCount() % 5 == 0) {
+            sendMap();
+        }
+
         if (spawners.isEmpty()) {
             return false;
         }
@@ -115,6 +128,22 @@ final class DungeonRun {
         }
 
         return cleared && countdown <= 0;
+    }
+
+    private void sendMap() {
+        List<MapPayload.Room> shown = rooms.stream()
+                .map(room -> new MapPayload.Room(room.box().minX(), room.box().minZ(),
+                        room.box().getXSpan(), room.box().getZSpan(),
+                        spawners.stream().anyMatch(pos -> !beaten.contains(pos) && room.box().isInside(pos))))
+                .toList();
+        List<MapPayload.Dot> dots = level().players().stream()
+                .map(player -> new MapPayload.Dot(player.getUUID(), player.getBlockX(), player.getBlockZ()))
+                .toList();
+        MapPayload payload = new MapPayload(shown, dots);
+
+        for (ServerPlayer player : level().players()) {
+            ServerPlayNetworking.send(player, payload);
+        }
     }
 
     private void update(MinecraftServer server) {

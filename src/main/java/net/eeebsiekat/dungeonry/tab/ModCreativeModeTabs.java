@@ -1,5 +1,6 @@
 package net.eeebsiekat.dungeonry.tab;
 
+import net.eeebsiekat.dungeonry.block.ModBlocks;
 import net.minecraft.world.item.CreativeModeTabs;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;

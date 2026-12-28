@@ -2,6 +2,8 @@ package net.eeebsiekat.dungeonry.client;
 
 import java.util.List;
 
+import net.eeebsiekat.dungeonry.client.hud.DungeonMapHud;
+import net.eeebsiekat.dungeonry.network.MapPayload;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -37,6 +39,7 @@ public class DungeonryClient implements ClientModInitializer {
         registerRenderers();
         registerNetworking();
         HudElementRegistry.addLast(Dungeonry.id("party"), PartyHud::extract);
+        HudElementRegistry.addLast(Dungeonry.id("dungeon_map"), DungeonMapHud::extract);
     }
 
     private static void registerRenderers() {
@@ -60,5 +63,8 @@ public class DungeonryClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(LobbyPayload.TYPE,
                 (payload, context) -> LobbyScreen.receive(context.client(), payload));
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> PartyHud.members = List.of());
+        ClientPlayNetworking.registerGlobalReceiver(MapPayload.TYPE,
+                (payload, context) -> DungeonMapHud.map = payload);
+        ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> DungeonMapHud.map = MapPayload.EMPTY);
     }
 }
