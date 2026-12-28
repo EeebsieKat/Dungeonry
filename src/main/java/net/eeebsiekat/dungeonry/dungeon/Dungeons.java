@@ -79,8 +79,7 @@ public final class Dungeons {
             Identifier.fromNamespaceAndPath(Dungeonry.MOD_ID, "dungeon_return"),
             builder -> builder.persistent(ReturnPoint.CODEC));
 
-    private static final List<RuntimeLevelHandle> RUNS = new ArrayList<>();
-    private static final Map<RuntimeLevelHandle, Vec3> SPAWNS = new HashMap<>();
+    private static final List<DungeonRun> RUNS = new ArrayList<>();
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Dungeons::tick);
@@ -97,6 +96,7 @@ public final class Dungeons {
                 dispatcher.register(literal("dungeon")
                         .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(literal("leave").executes(Dungeons::leave))
+                        .then(literal("clear").executes(Dungeons::clear))
                         .then(literal("reload").executes(context -> DungeonTypes.load() ? 1 : 0))
                         .then(literal("place").then(argument("pos", BlockPosArgument.blockPos())
                                 .then(argument("type", StringArgument.word())
@@ -141,12 +141,20 @@ public final class Dungeons {
         DOWNED.clear();
 
         RUNS.removeIf(run -> {
-            if (!run.asLevel().players().isEmpty()) {
-                return false;
+            if (run.level().players().isEmpty()) {
+                run.close();
+                return true;
             }
 
-            run.delete();
-            return true;
+            if (run.tick(server)) {
+                for (ServerPlayer player : List.copyOf(run.level().players())) {
+                    if (isInside(player)) {
+                        sendBack(player);
+                    }
+                }
+            }
+
+            return false;
         });
     }
 
@@ -155,11 +163,11 @@ public final class Dungeons {
         return 0;
     }
 
-    public static boolean isActive(RuntimeLevelHandle run) {
-        return RUNS.contains(run);
+    public static boolean isActive(RuntimeLevelHandle handle) {
+        return RUNS.stream().anyMatch(run -> run.handle == handle);
     }
 
-    public static RuntimeLevelHandle create(MinecraftServer server, DungeonTypes.Type type) {
+    public static RuntimeLevelHandle create(MinecraftServer server, DungeonTypes.Type type, int doorLevel) {
         Identifier id = Identifier.parse(type.structure());
         Optional<Holder.Reference<StructureTemplatePool>> pool = server.registryAccess()
                 .lookupOrThrow(Registries.TEMPLATE_POOL)
@@ -186,8 +194,7 @@ public final class Dungeons {
             return null;
         }
 
-        RUNS.add(run);
-        SPAWNS.put(run, spawn);
+        RUNS.add(new DungeonRun(run, spawn, ORIGIN, doorLevel));
         return run;
     }
 
@@ -202,7 +209,9 @@ public final class Dungeons {
         heal(player);
         player.setAttached(RETURN, new ReturnPoint(player.level().dimension(), returnPos, returnYaw, 0,
                 player.gameMode.getGameModeForPlayer()));
-        teleport(player, run.asLevel(), SPAWNS.get(run), 0);
+        DungeonRun active = find(run.asLevel());
+        active.members.add(player.getUUID());
+        teleport(player, run.asLevel(), active.spawn, 0);
         player.setGameMode(GameType.ADVENTURE);
     }
 
@@ -252,6 +261,11 @@ public final class Dungeons {
             player.setHealth(player.getMaxHealth());
             player.clearFire();
             DOWNED.add(player);
+            DungeonRun run = find((ServerLevel) player.level());
+
+            if (run != null) {
+                run.downed.add(player.getUUID());
+            }
             return false;
         }
 
@@ -271,5 +285,20 @@ public final class Dungeons {
                 player.removeEffect(effect.getEffect());
             }
         }
+    }
+
+    private static int clear(CommandContext<CommandSourceStack> context) {
+        DungeonRun run = find(context.getSource().getLevel());
+
+        if (run == null) {
+            return fail(context, "You're not in a dungeon");
+        }
+
+        run.clear(context.getSource().getServer());
+        return 1;
+    }
+
+    private static DungeonRun find(ServerLevel level) {
+        return RUNS.stream().filter(run -> run.level() == level).findFirst().orElse(null);
     }
 }

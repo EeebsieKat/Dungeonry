@@ -1,0 +1,228 @@
+package net.eeebsiekat.dungeonry.dungeon;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.TrialSpawnerBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
+import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+
+import net.eeebsiekat.dungeonry.Dungeonry;
+import net.eeebsiekat.dungeonry.level.Levels;
+
+import xyz.nucleoid.fantasy.RuntimeLevelHandle;
+
+final class DungeonRun {
+    private static final int CHUNK_RADIUS = 9;
+    private static final int COUNTDOWN = 200;
+
+    final RuntimeLevelHandle handle;
+    final Vec3 spawn;
+    final Set<UUID> members = new HashSet<>();
+    final Set<UUID> downed = new HashSet<>();
+
+    private final int doorLevel;
+    private final List<BlockPos> spawners = new ArrayList<>();
+    private final Set<BlockPos> beaten = new HashSet<>();
+    private final ServerBossEvent bar;
+    private boolean cleared;
+    private int countdown = COUNTDOWN;
+
+    DungeonRun(RuntimeLevelHandle handle, Vec3 spawn, BlockPos origin, int doorLevel) {
+        this.handle = handle;
+        this.spawn = spawn;
+        this.doorLevel = doorLevel;
+        this.bar = new ServerBossEvent(Mth.createInsecureUUID(level().getRandom()), Component.literal("Dungeon"),
+                BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+        setupSpawners(origin);
+    }
+
+    ServerLevel level() {
+        return handle.asLevel();
+    }
+
+    boolean isCleared() {
+        return cleared;
+    }
+
+    private void setupSpawners(BlockPos origin) {
+        ServerLevel level = level();
+        int centerX = SectionPos.blockToSectionCoord(origin.getX());
+        int centerZ = SectionPos.blockToSectionCoord(origin.getZ());
+        int tier = tier();
+
+        for (int x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; x++) {
+            for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; z++) {
+                for (BlockEntity entity : level.getChunk(centerX + x, centerZ + z).getBlockEntities().values()) {
+                    if (!(entity instanceof TrialSpawnerBlockEntity spawner)) {
+                        continue;
+                    }
+
+                    CompoundTag tag = new CompoundTag();
+                    tag.putString("normal_config", Dungeonry.MOD_ID + ":tier" + tier);
+                    tag.putString("ominous_config", Dungeonry.MOD_ID + ":tier" + tier);
+                    tag.putInt("required_player_range", 10);
+                    spawner.loadWithComponents(TagValueInput.create(
+                            ProblemReporter.DISCARDING, level.registryAccess(), tag));
+                    spawner.setChanged();
+                    spawners.add(spawner.getBlockPos());
+                }
+            }
+        }
+    }
+
+    private int tier() {
+        return doorLevel <= 5 ? 1 : doorLevel <= 11 ? 2 : 3;
+    }
+
+    /** Returns true when it's time to send everyone home. */
+    boolean tick(MinecraftServer server) {
+        if (spawners.isEmpty()) {
+            return false;
+        }
+
+        if (cleared) {
+            countdown--;
+        }
+
+        if (server.getTickCount() % 10 == 0 || cleared && countdown % 20 == 0) {
+            update(server);
+        }
+
+        return cleared && countdown <= 0;
+    }
+
+    private void update(MinecraftServer server) {
+        for (ServerPlayer player : List.copyOf(bar.getPlayers())) {
+            if (player.level() != level()) {
+                bar.removePlayer(player);
+            }
+        }
+
+        level().players().forEach(bar::addPlayer);
+
+        if (cleared) {
+            bar.setName(Component.literal("Cleared! Going home in " + Math.max(0, countdown / 20)));
+            bar.setColor(BossEvent.BossBarColor.GREEN);
+            bar.setProgress(Math.max(0, countdown) / (float) COUNTDOWN);
+            return;
+        }
+
+        for (BlockPos pos : spawners) {
+            if (isBeaten(level().getBlockState(pos))) {
+                beaten.add(pos);
+            }
+        }
+
+        int left = spawners.size() - beaten.size();
+        bar.setName(Component.literal("Spawners left: " + left));
+        bar.setProgress(left / (float) spawners.size());
+
+        if (left == 0) {
+            clear(server);
+        }
+    }
+
+    private static boolean isBeaten(BlockState state) {
+        if (!state.hasProperty(TrialSpawnerBlock.STATE)) {
+            return true;
+        }
+
+        TrialSpawnerState spawner = state.getValue(TrialSpawnerBlock.STATE);
+        return spawner == TrialSpawnerState.WAITING_FOR_REWARD_EJECTION
+                || spawner == TrialSpawnerState.EJECTING_REWARD
+                || spawner == TrialSpawnerState.COOLDOWN;
+    }
+
+    void clear(MinecraftServer server) {
+        if (cleared) {
+            return;
+        }
+
+        cleared = true;
+        int xp = 50 + 25 * (doorLevel - 1);
+
+        for (UUID id : members) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+
+            if (player == null) {
+                continue;
+            }
+
+            if (downed.contains(id)) {
+                reward(player, xp / 2);
+            } else if (player.level() == level()) {
+                reward(player, xp);
+                giveLoot(server, player);
+            }
+        }
+
+        update(server);
+    }
+
+    private static void reward(ServerPlayer player, int xp) {
+        int gained = Levels.addXp(player, xp);
+        player.sendSystemMessage(Component.literal("Dungeon cleared! +" + xp + " XP"));
+
+        if (gained > 0) {
+            player.sendSystemMessage(Component.literal(
+                    "You earned the " + Levels.cardName(Levels.get(player)) + " card"));
+        }
+    }
+
+    private void giveLoot(MinecraftServer server, ServerPlayer player) {
+        LootTable table = server.reloadableRegistries().getLootTable(
+                ResourceKey.create(Registries.LOOT_TABLE, Dungeonry.id("dungeon/tier" + tier())));
+        LootParams params = new LootParams.Builder(level())
+                .withParameter(LootContextParams.ORIGIN, player.position())
+                .withParameter(LootContextParams.THIS_ENTITY, player)
+                .create(LootContextParamSets.GIFT);
+
+        for (ItemStack stack : table.getRandomItems(params)) {
+            if (!player.getInventory().add(stack)) {
+                player.spawnAtLocation(level(), stack);
+            }
+        }
+    }
+
+    void close() {
+        bar.removeAllPlayers();
+
+        if (!cleared && !downed.isEmpty()) {
+            for (UUID id : members) {
+                ServerPlayer player = level().getServer().getPlayerList().getPlayer(id);
+
+                if (player != null) {
+                    player.sendSystemMessage(Component.literal("The party was wiped out. The dungeon has closed"));
+                }
+            }
+        }
+
+        handle.delete();
+    }
+}
