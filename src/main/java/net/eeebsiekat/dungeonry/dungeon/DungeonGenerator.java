@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -33,6 +34,10 @@ final class DungeonGenerator {
     private static final Identifier SEWER_CAP = Dungeonry.id("cistern/sewer_cap");
     private static final int DEPTH = 20;
     private static final int CHUNK_RADIUS = 9;
+
+    record Room(BoundingBox box, boolean sewer) {}
+
+    record Layout(Vec3 spawn, List<Room> rooms) {}
 
     static Vec3 generate(ServerLevel level, Holder<StructureTemplatePool> pool, BlockPos origin) {
         if (!JigsawPlacement.generateJigsaw(level, pool, START, DEPTH, origin, true)) {
