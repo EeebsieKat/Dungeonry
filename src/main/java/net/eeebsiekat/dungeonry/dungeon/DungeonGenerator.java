@@ -28,9 +28,7 @@ import net.eeebsiekat.dungeonry.Dungeonry;
 final class DungeonGenerator {
     private static final Identifier START = Dungeonry.id("start");
     private static final Identifier CAP = Dungeonry.id("cistern/cap");
-    private static final Identifier SEWER_CAP = Dungeonry.id("cistern/sewer_cap");
     private static final BlockPos CAP_ANCHOR = new BlockPos(3, 0, 1);
-    private static final BlockPos SEWER_CAP_ANCHOR = CAP_ANCHOR;
     private static final int DEPTH = 20;
     private static final int CHUNK_RADIUS = 9;
 
@@ -58,7 +56,6 @@ final class DungeonGenerator {
         }
 
         StructureTemplate cap = level.getServer().getStructureTemplateManager().get(CAP).orElseThrow();
-        StructureTemplate sewerCap = level.getServer().getStructureTemplateManager().get(SEWER_CAP).orElseThrow();
 
         for (BlockPos pos : openDoors) {
             placeCap(level, cap, pos);
