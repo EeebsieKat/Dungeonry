@@ -3,7 +3,9 @@ package net.eeebsiekat.dungeonry.client;
 import java.util.List;
 
 import net.eeebsiekat.dungeonry.client.hud.DungeonMapHud;
-import net.eeebsiekat.dungeonry.network.MapPayload;
+import net.eeebsiekat.dungeonry.client.screen.ClearScreen;
+import net.eeebsiekat.dungeonry.network.*;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -29,11 +31,11 @@ import net.eeebsiekat.dungeonry.client.render.entity.PracticeDummyRenderer;
 import net.eeebsiekat.dungeonry.client.screen.BoardScreen;
 import net.eeebsiekat.dungeonry.client.screen.LobbyScreen;
 import net.eeebsiekat.dungeonry.entity.custom.PracticeDummy;
-import net.eeebsiekat.dungeonry.network.BoardPayload;
-import net.eeebsiekat.dungeonry.network.LobbyPayload;
-import net.eeebsiekat.dungeonry.network.PartyPayload;
 
 public class DungeonryClient implements ClientModInitializer {
+
+    private static ClearPayload pendingClear;
+
     @Override
     public void onInitializeClient() {
         registerRenderers();
@@ -58,13 +60,26 @@ public class DungeonryClient implements ClientModInitializer {
     private static void registerNetworking() {
         ClientPlayNetworking.registerGlobalReceiver(PartyPayload.TYPE,
                 (payload, context) -> PartyHud.members = payload.members());
+
         ClientPlayNetworking.registerGlobalReceiver(BoardPayload.TYPE,
                 (payload, context) -> context.client().gui.setScreen(new BoardScreen(payload)));
+
         ClientPlayNetworking.registerGlobalReceiver(LobbyPayload.TYPE,
                 (payload, context) -> LobbyScreen.receive(context.client(), payload));
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> PartyHud.members = List.of());
+
         ClientPlayNetworking.registerGlobalReceiver(MapPayload.TYPE,
                 (payload, context) -> DungeonMapHud.map = payload);
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> DungeonMapHud.map = MapPayload.EMPTY);
+
+        ClientPlayNetworking.registerGlobalReceiver(ClearPayload.TYPE,
+                (payload, context) -> pendingClear = payload);
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (pendingClear != null && client.player != null && client.gui.screen() == null) {
+                client.gui.setScreen(new ClearScreen(pendingClear));
+                pendingClear = null;
+            }
+        });
     }
 }

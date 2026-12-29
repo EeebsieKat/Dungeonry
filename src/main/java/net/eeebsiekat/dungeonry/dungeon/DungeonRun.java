@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import net.eeebsiekat.dungeonry.network.ClearPayload;
 import net.eeebsiekat.dungeonry.network.MapPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -48,6 +49,7 @@ final class DungeonRun {
     final Set<UUID> members = new HashSet<>();
     final Set<UUID> downed = new HashSet<>();
 
+    private final String name;
     private final int doorLevel;
     private final List<BlockPos> spawners = new ArrayList<>();
     private final Set<BlockPos> beaten = new HashSet<>();
@@ -57,11 +59,12 @@ final class DungeonRun {
 
     private final List<DungeonGenerator.Room> rooms;
 
-    DungeonRun(RuntimeLevelHandle handle, DungeonGenerator.Layout layout, BlockPos origin, int doorLevel) {
+    DungeonRun(RuntimeLevelHandle handle, DungeonGenerator.Layout layout, BlockPos origin, int doorLevel, String name) {
         this.handle = handle;
         this.spawn = layout.spawn();
         this.rooms = layout.rooms();
         this.doorLevel = doorLevel;
+        this.name = name;
         this.bar = new ServerBossEvent(Mth.createInsecureUUID(level().getRandom()), Component.literal("Dungeon"),
                 BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
         setupSpawners(origin);
@@ -183,9 +186,7 @@ final class DungeonRun {
         }
 
         TrialSpawnerState spawner = state.getValue(TrialSpawnerBlock.STATE);
-        return spawner == TrialSpawnerState.WAITING_FOR_REWARD_EJECTION
-                || spawner == TrialSpawnerState.EJECTING_REWARD
-                || spawner == TrialSpawnerState.COOLDOWN;
+        return spawner == TrialSpawnerState.WAITING_FOR_REWARD_EJECTION || spawner == TrialSpawnerState.EJECTING_REWARD || spawner == TrialSpawnerState.COOLDOWN;
     }
 
     void clear(MinecraftServer server) {
@@ -198,17 +199,18 @@ final class DungeonRun {
 
         for (UUID id : members) {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
+            boolean wasDowned = downed.contains(id);
 
-            if (player == null) {
+            if (player == null || !wasDowned && player.level() != level()) {
                 continue;
             }
 
-            if (downed.contains(id)) {
-                reward(player, xp / 2);
-            } else if (player.level() == level()) {
-                reward(player, xp);
-                giveLoot(server, player);
-            }
+            int gained = wasDowned ? xp / 2 : xp;
+            reward(player, gained);
+            List<ItemStack> loot = wasDowned ? List.of() : giveLoot(server, player);
+
+            Dungeons.showResult(player, new ClearPayload(name, doorLevel, Levels.get(player),
+                    Levels.getXp(player), gained, wasDowned, loot));
         }
 
         update(server);
@@ -224,19 +226,35 @@ final class DungeonRun {
         }
     }
 
-    private void giveLoot(MinecraftServer server, ServerPlayer player) {
+    private List<ItemStack> giveLoot(MinecraftServer server, ServerPlayer player) {
         LootTable table = server.reloadableRegistries().getLootTable(
                 ResourceKey.create(Registries.LOOT_TABLE, Dungeonry.id("dungeon/tier" + tier())));
         LootParams params = new LootParams.Builder(level())
                 .withParameter(LootContextParams.ORIGIN, player.position())
                 .withParameter(LootContextParams.THIS_ENTITY, player)
                 .create(LootContextParamSets.GIFT);
+        List<ItemStack> shown = new ArrayList<>();
 
         for (ItemStack stack : table.getRandomItems(params)) {
+            merge(shown, stack); // Before adding, which empties the stack
+
             if (!player.getInventory().add(stack)) {
                 player.spawnAtLocation(level(), stack);
             }
         }
+
+        return shown;
+    }
+
+    private static void merge(List<ItemStack> list, ItemStack stack) {
+        for (ItemStack existing : list) {
+            if (ItemStack.isSameItemSameComponents(existing, stack)) {
+                existing.grow(stack.getCount());
+                return;
+            }
+        }
+
+        list.add(stack.copy());
     }
 
     void close() {

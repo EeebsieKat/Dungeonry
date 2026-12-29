@@ -16,6 +16,7 @@ import net.eeebsiekat.dungeonry.level.Levels;
 import net.eeebsiekat.dungeonry.block.ModBlocks;
 import net.eeebsiekat.dungeonry.block.custom.DungeonDoorBlock;
 import net.eeebsiekat.dungeonry.block.entity.DungeonDoorBlockEntity;
+import net.eeebsiekat.dungeonry.network.ClearPayload;
 import net.eeebsiekat.dungeonry.network.MapPayload;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -66,6 +67,7 @@ public final class Dungeons {
     private static final int MAX_ACTIVE = 3;
     private static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
     private static final Set<ServerPlayer> DOWNED = new HashSet<>();
+    private static final Map<UUID, ClearPayload> RESULTS = new HashMap<>();
 
     private record ReturnPoint(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch, GameType mode) {
         static final Codec<ReturnPoint> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -130,6 +132,12 @@ public final class Dungeons {
                 point.yaw(), point.pitch(), TeleportTransition.DO_NOTHING));
         player.setGameMode(point.mode());
         ServerPlayNetworking.send(player, MapPayload.EMPTY);
+
+        ClearPayload result = RESULTS.remove(player.getUUID());
+
+        if (result != null) {
+            ServerPlayNetworking.send(player, result);
+        }
     }
 
     private static void tick(MinecraftServer server) {
@@ -166,6 +174,14 @@ public final class Dungeons {
         return 0;
     }
 
+    static void showResult(ServerPlayer player, ClearPayload result) {
+        if (isInside(player)) {
+            RESULTS.put(player.getUUID(), result);
+        } else {
+            ServerPlayNetworking.send(player, result);
+        }
+    }
+
     public static boolean isActive(RuntimeLevelHandle handle) {
         return RUNS.stream().anyMatch(run -> run.handle == handle);
     }
@@ -197,7 +213,7 @@ public final class Dungeons {
             return null;
         }
 
-        RUNS.add(new DungeonRun(run, layout, ORIGIN, doorLevel));
+        RUNS.add(new DungeonRun(run, layout, ORIGIN, doorLevel, type.name()));
         return run;
     }
 
