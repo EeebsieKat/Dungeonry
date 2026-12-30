@@ -15,5 +15,7 @@ public class DungeonryDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(ModRecipeProvider::new);
         pack.addProvider(ModLanguageProvider::new);
         pack.addProvider(ModModelProvider::new);
+        pack.addProvider(ModRewardLootProvider::new);
+        pack.addProvider(ModChestLootProvider::new);
     }
 }

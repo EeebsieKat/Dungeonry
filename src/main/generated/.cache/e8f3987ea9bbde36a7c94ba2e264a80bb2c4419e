@@ -1,0 +1,4 @@
+// 26.4.1	-999999999-01-01T00:00:00	Dungeonry/minecraft:chest Loot Table
+3ce2a3512d043561215e6c0b5c4388d51a02d2cc data/dungeonry/loot_table/chests/tier1.json
+05aaee27edb0bf1feb143b7122eb9705ea695cd8 data/dungeonry/loot_table/chests/tier2.json
+45779acd0408c415d6b724038df8d70118f54f32 data/dungeonry/loot_table/chests/tier3.json
