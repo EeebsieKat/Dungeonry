@@ -35,6 +35,10 @@ public final class ModItems {
             properties -> new BlockItem(ModBlocks.SHIPS_WHEEL_CHANDELIER, properties),
             new Item.Properties().useBlockDescriptionPrefix());
 
+    public static final Item LANTERN_CHANDELIER = register("lantern_chandelier",
+            properties -> new BlockItem(ModBlocks.LANTERN_CHANDELIER, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
     public static final Item DUNGEON_KEY = register("dungeon_key", Item::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.EPIC));
 

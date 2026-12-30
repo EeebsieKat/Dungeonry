@@ -25,5 +25,10 @@ public class ModLanguageProvider extends FabricLanguageProvider {
         translations.add(ModItems.PRACTICE_DUMMY, "Practice Dummy");
         translations.add(ModEntities.PRACTICE_DUMMY, "Practice Dummy");
         translations.add("enchantment.dungeonry.skyward", "Skyward");
+
+        //Blocks
+        translations.add(ModBlocks.SHIPS_WHEEL, "Ship's Wheel");
+        translations.add(ModBlocks.SHIPS_WHEEL_CHANDELIER, "Ship's Wheel Chandelier");
+        translations.add(ModBlocks.LANTERN_CHANDELIER, "Lantern Chandelier");
     }
 }

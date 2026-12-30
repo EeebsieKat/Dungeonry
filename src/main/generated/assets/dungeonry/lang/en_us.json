@@ -1,6 +1,9 @@
 {
   "block.dungeonry.bounty_board": "Bounty Board",
   "block.dungeonry.dungeon_door": "Dungeon Door",
+  "block.dungeonry.lantern_chandelier": "Lantern Chandelier",
+  "block.dungeonry.ships_wheel": "Ship's Wheel",
+  "block.dungeonry.ships_wheel_chandelier": "Ship's Wheel Chandelier",
   "enchantment.dungeonry.skyward": "Skyward",
   "entity.dungeonry.practice_dummy": "Practice Dummy",
   "item.dungeonry.dungeon_key": "Dungeon Key",

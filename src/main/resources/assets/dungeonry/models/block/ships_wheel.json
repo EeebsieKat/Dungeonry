@@ -177,6 +177,42 @@
 			}
 		}
 	],
+	"display": {
+		"thirdperson_righthand": {
+			"scale": [0, 0.4, 0.4]
+		},
+		"thirdperson_lefthand": {
+			"scale": [0.4, 0.4, 0.4]
+		},
+		"firstperson_righthand": {
+			"rotation": [0, 90, 0],
+			"scale": [0.6, 0.6, 0.6]
+		},
+		"firstperson_lefthand": {
+			"rotation": [0, 90, 0],
+			"scale": [0.6, 0.6, 0.6]
+		},
+		"ground": {
+			"translation": [0, 3, 0],
+			"scale": [0.6, 0.6, 0.6]
+		},
+		"gui": {
+			"rotation": [0, 135, 0],
+			"translation": [-1, -1, 0],
+			"scale": [0.6, 0.6, 0.6]
+		},
+		"head": {
+			"rotation": [60, 0, 0],
+			"translation": [0, -5.5, -2]
+		},
+		"fixed": {
+			"rotation": [-30, 0, 0],
+			"translation": [0, -2.25, -2.25]
+		},
+		"on_shelf": {
+			"rotation": [60, 0, 0]
+		}
+	},
 	"groups": [
 		{
 			"name": "Wheel",

@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,lit=false": { "model": "dungeonry:block/lantern_chandelier" },
+    "facing=east,lit=false":  { "model": "dungeonry:block/lantern_chandelier", "y": 90 },
+    "facing=south,lit=false": { "model": "dungeonry:block/lantern_chandelier", "y": 180 },
+    "facing=west,lit=false":  { "model": "dungeonry:block/lantern_chandelier", "y": 270 },
+    "facing=north,lit=true":  { "model": "dungeonry:block/lantern_chandelier" },
+    "facing=east,lit=true":   { "model": "dungeonry:block/lantern_chandelier", "y": 90 },
+    "facing=south,lit=true":  { "model": "dungeonry:block/lantern_chandelier", "y": 180 },
+    "facing=west,lit=true":   { "model": "dungeonry:block/lantern_chandelier", "y": 270 }
+  }
+}

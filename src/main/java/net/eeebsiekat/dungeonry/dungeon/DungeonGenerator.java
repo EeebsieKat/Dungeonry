@@ -30,8 +30,6 @@ import net.eeebsiekat.dungeonry.Dungeonry;
 final class DungeonGenerator {
     private static final Identifier START = Dungeonry.id("start");
     private static final Identifier SEWER = Dungeonry.id("sewer");
-    private static final Identifier CAP = Dungeonry.id("cistern/cap");
-    private static final Identifier SEWER_CAP = Dungeonry.id("cistern/sewer_cap");
     private static final int DEPTH = 20;
     private static final int CHUNK_RADIUS = 9;
 
@@ -39,7 +37,12 @@ final class DungeonGenerator {
 
     record Layout(Vec3 spawn, List<Room> rooms) {}
 
-    static Layout generate(ServerLevel level, Holder<StructureTemplatePool> pool, BlockPos origin) {
+    static Identifier piece(Identifier start, String name) {
+        String path = start.getPath();
+        return start.withPath(path.substring(0, path.lastIndexOf('/') + 1) + name);
+    }
+
+    static Layout generate(ServerLevel level, Holder<StructureTemplatePool> pool, BlockPos origin, Identifier start) {
         List<JigsawBlockEntity> jigsaws;
         List<JigsawBlockEntity> openDoors;
         List<BoundingBox> boxes;
@@ -56,7 +59,7 @@ final class DungeonGenerator {
             // Find every open door before changing any blocks
             openDoors = jigsaws.stream().filter(jigsaw -> isOpen(level, jigsaw.getBlockPos())).toList();
 
-            openDoors = DungeonLoops.connect(level, openDoors);
+            openDoors = DungeonLoops.connect(level, openDoors, start);
         } finally {
             boxes = RoomRecorder.stop();
         }
@@ -78,7 +81,7 @@ final class DungeonGenerator {
         }
 
         for (JigsawBlockEntity jigsaw : openDoors) {
-            Identifier cap = jigsaw.getName().equals(SEWER) ? SEWER_CAP : CAP;
+            Identifier cap = piece(start, jigsaw.getName().equals(SEWER) ? "sewer_cap" : "cap");
             placeCap(level, level.getServer().getStructureTemplateManager().get(cap).orElseThrow(),
                     jigsaw.getBlockPos());
         }

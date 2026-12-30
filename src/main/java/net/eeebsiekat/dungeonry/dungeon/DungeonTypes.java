@@ -14,12 +14,14 @@ public final class DungeonTypes {
     private record Root(List<Type> dungeons) { }
 
     private static final String DEFAULT = """
-			{
-			  "dungeons": [
-			    { "id": "test", "name": "Test Dungeon", "structure": "dungeonry:test_room" }
-			  ]
-			}
-			""";
+            {
+              "dungeons": [
+                { "id": "test", "name": "Test Dungeon", "structure": "dungeonry:test_room" },
+                { "id": "cistern", "name": "Sunken Cistern", "structure": "dungeonry:cistern/start" },
+                { "id": "tavern", "name": "Tavern Cellar", "structure": "dungeonry:tavern/start" }
+              ]
+            }
+            """;
 
     private static List<Type> types = List.of();
 

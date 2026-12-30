@@ -21,18 +21,14 @@ import net.eeebsiekat.dungeonry.Dungeonry;
 
 final class DungeonLoops {
     private static final Identifier DOOR = Dungeonry.id("door");
-    private static final Identifier HALL = Dungeonry.id("cistern/hall");
-    private static final Identifier CORNER = Dungeonry.id("cistern/corner");
     private static final int MAX_LOOPS = 6;
     private static final int MAX_LENGTH = 40;
 
     private record Door(JigsawBlockEntity jigsaw, BlockPos pos, Direction front) {}
 
-    // corner is null for a straight tunnel
     private record Link(Door a, Door b, int slicesA, int slicesB, BlockPos corner) {}
 
-    /** Tunnels between open doors, and returns the doors that are still open. */
-    static List<JigsawBlockEntity> connect(ServerLevel level, List<JigsawBlockEntity> openDoors) {
+    static List<JigsawBlockEntity> connect(ServerLevel level, List<JigsawBlockEntity> openDoors, Identifier start) {
         List<Door> doors = openDoors.stream()
                 .filter(jigsaw -> jigsaw.getName().equals(DOOR))
                 .map(jigsaw -> new Door(jigsaw, jigsaw.getBlockPos(),
@@ -51,11 +47,16 @@ final class DungeonLoops {
             }
         }
 
-        // Shortest first, so we get tidy loops instead of long sprawling ones
         links.sort(Comparator.comparingInt(link -> link.slicesA() + link.slicesB()));
 
-        StructureTemplate hall = level.getServer().getStructureTemplateManager().get(HALL).orElseThrow();
-        StructureTemplate corner = level.getServer().getStructureTemplateManager().get(CORNER).orElseThrow();
+        StructureTemplate hall = level.getServer().getStructureTemplateManager()
+                .get(DungeonGenerator.piece(start, "hall")).orElse(null);
+        StructureTemplate corner = level.getServer().getStructureTemplateManager()
+                .get(DungeonGenerator.piece(start, "corner")).orElse(null);
+
+        if (hall == null || corner == null) {
+            return openDoors;
+        }
         List<JigsawBlockEntity> remaining = new ArrayList<>(openDoors);
         int made = 0;
 
@@ -153,7 +154,6 @@ final class DungeonLoops {
 
         for (int i = 1; i <= slices; i++) {
             BlockPos center = door.pos().relative(door.front(), i);
-            // Slice 4 of the hall has the lantern, slice 1 is plain
             int slice = i % 6 == 3 ? 4 : 1;
 
             StructurePlaceSettings settings = new StructurePlaceSettings()
@@ -172,7 +172,6 @@ final class DungeonLoops {
         Direction toB = link.b().front().getOpposite();
 
         for (Rotation rotation : Rotation.values()) {
-            // corner.nbt has its doors on the north and east
             Direction first = rotation.rotate(Direction.NORTH);
             Direction second = rotation.rotate(Direction.EAST);
 
@@ -186,7 +185,6 @@ final class DungeonLoops {
 
             corner.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
 
-            // Replace the corner's own jigsaws
             level.setBlock(link.corner().relative(toA, 3), Blocks.MUD_BRICKS.defaultBlockState(),
                     Block.UPDATE_CLIENTS);
             level.setBlock(link.corner().relative(toB, 3), Blocks.MUD_BRICKS.defaultBlockState(),

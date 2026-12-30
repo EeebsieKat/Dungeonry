@@ -19,6 +19,10 @@ public final class ModCreativeModeTabs {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(entries -> {
             entries.accept(ModItems.SHIPS_WHEEL);
             entries.accept(ModItems.SHIPS_WHEEL_CHANDELIER);
+            entries.accept(ModItems.LANTERN_CHANDELIER);
+        });
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+            entries.accept(ModItems.DUNGEON_KEY);
         });
     }
 }

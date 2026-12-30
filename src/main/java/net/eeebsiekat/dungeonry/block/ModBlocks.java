@@ -48,6 +48,14 @@ public final class ModBlocks {
                     .lightLevel(state -> state.getValue(ChandelierBlock.LIT) ? 15 : 0)
                     .noOcclusion());
 
+    public static final Block LANTERN_CHANDELIER = register("lantern_chandelier",
+            ChandelierBlock::new,
+            BlockBehaviour.Properties.of()
+                    .strength(2.0F)
+                    .sound(BlockSoundSets.LANTERN)
+                    .lightLevel(state -> state.getValue(ChandelierBlock.LIT) ? 15 : 0)
+                    .noOcclusion());
+
     private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Dungeonry.id(name));
         return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));

@@ -1,0 +1,10 @@
+{
+  "fallback": "dungeonry:tavern/caps",
+  "elements": [
+    { "weight": 6, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:tavern/hall", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 5, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:tavern/corner", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:tavern/keg_store", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:tavern/wine_cellar", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 3, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:tavern/taproom", "processors": "minecraft:empty", "projection": "rigid" } }
+  ]
+}

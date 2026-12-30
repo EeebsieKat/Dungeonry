@@ -20,6 +20,10 @@ loom {
 			sourceSet sourceSets.client
 		}
 	}
+
+	runConfigs.named("client") {
+		programArguments.addAll("--username=CringyGull", "--uuid=fd388b30-d00b-458a-aea1-74428db86e68")
+	}
 }
 
 fabricApi {
