@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.eeebsiekat.dungeonry.client.hud.DungeonMapHud;
 import net.eeebsiekat.dungeonry.client.screen.ClearScreen;
+import net.eeebsiekat.dungeonry.client.screen.PauseButtons;
 import net.eeebsiekat.dungeonry.network.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
@@ -42,6 +43,7 @@ public class DungeonryClient implements ClientModInitializer {
         registerNetworking();
         HudElementRegistry.addLast(Dungeonry.id("party"), PartyHud::extract);
         HudElementRegistry.addLast(Dungeonry.id("dungeon_map"), DungeonMapHud::extract);
+        PauseButtons.register();
     }
 
     private static void registerRenderers() {

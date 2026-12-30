@@ -7,4 +7,6 @@ public class DungeonDoorRenderState extends BlockEntityRenderState {
     public Direction facing = Direction.NORTH;
     public float openness;
     public int requiredLevel = 1;
+    public boolean locked;
+    public int secondsLeft;
 }

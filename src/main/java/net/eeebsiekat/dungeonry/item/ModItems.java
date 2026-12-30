@@ -26,6 +26,14 @@ public final class ModItems {
     public static final Item PRACTICE_DUMMY = register("practice_dummy", PracticeDummyItem::new,
             new Item.Properties().stacksTo(16));
 
+    public static final Item SHIPS_WHEEL = register("ships_wheel",
+            properties -> new BlockItem(ModBlocks.SHIPS_WHEEL, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
+    public static final Item SHIPS_WHEEL_CHANDELIER = register("ships_wheel_chandelier",
+            properties -> new BlockItem(ModBlocks.SHIPS_WHEEL_CHANDELIER, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
     private static Item register(String name, Function<Item.Properties, Item> factory,
                                  Item.Properties properties) {
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Dungeonry.id(name));

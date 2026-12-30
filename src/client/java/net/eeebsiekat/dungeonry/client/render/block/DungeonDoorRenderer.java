@@ -3,6 +3,8 @@ package net.eeebsiekat.dungeonry.client.render.block;
 import java.util.List;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
 import org.joml.Quaternionf;
 
 import net.minecraft.client.Minecraft;
@@ -46,6 +48,8 @@ public class DungeonDoorRenderer implements BlockEntityRenderer<DungeonDoorBlock
         state.facing = door.getBlockState().getValue(DungeonDoorBlock.FACING);
         state.openness = door.openness(partialTick);
         state.requiredLevel = door.requiredLevel();
+        state.locked = door.isLocked();
+        state.secondsLeft = door.secondsLeft();
     }
 
     @Override
@@ -73,6 +77,29 @@ public class DungeonDoorRenderer implements BlockEntityRenderer<DungeonDoorBlock
                     0xFFFFFFFF, 0, 0);
             poseStack.popPose();
         }
+        if (state.locked) {
+            Component lock = Component.literal("\uE006")
+                    .withStyle(Style.EMPTY.withFont(new FontDescription.Resource(Dungeonry.id("badges"))));
+            label(state, poseStack, collector, lock, 2.0, 0.12F);
+
+            if (state.secondsLeft > 0) {
+                String time = String.format("%d:%02d", state.secondsLeft / 60, state.secondsLeft % 60);
+                label(state, poseStack, collector, Component.literal(time), 1.3, 0.06F);
+            }
+        }
+    }
+
+    private static void label(DungeonDoorRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
+                              Component text, double y, float scale) {
+        poseStack.pushPose();
+        poseStack.translate(0.5, y, 0.5);
+        poseStack.rotate(new Quaternionf().rotationY((float) Math.toRadians(-state.facing.toYRot())));
+        poseStack.translate(0, 0, 0.52);
+        poseStack.scale(scale, -scale, scale);
+        collector.submitText(poseStack, -Minecraft.getInstance().font.width(text) / 2.0F, -4,
+                text.getVisualOrderText(), false, Font.DisplayMode.POLYGON_OFFSET, state.lightCoords,
+                0xFFFFFFFF, 0, 0);
+        poseStack.popPose();
     }
 
     @Override

@@ -6,6 +6,7 @@
     { "type": "bitmap", "file": "dungeonry:font/heart.png", "height": 8, "ascent": 7, "chars": ["\uE003"] },
     { "type": "bitmap", "file": "dungeonry:font/crown.png", "height": 8, "ascent": 7, "chars": ["\uE004"] },
     { "type": "bitmap", "file": "dungeonry:font/gem.png", "height": 8, "ascent": 7, "chars": ["\uE005"] },
+    { "type": "bitmap", "file": "dungeonry:font/lock.png", "height": 8, "ascent": 7, "chars": ["\uE006"] },
     { "type": "bitmap", "file": "dungeonry:font/cards/joker.png",   "height": 8, "ascent": 7, "chars": ["\uE100"] },
     { "type": "bitmap", "file": "dungeonry:font/cards/ace.png",     "height": 8, "ascent": 7, "chars": ["\uE101"] },
     { "type": "bitmap", "file": "dungeonry:font/cards/2.png",       "height": 8, "ascent": 7, "chars": ["\uE102"] },

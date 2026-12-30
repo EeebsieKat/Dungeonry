@@ -2,7 +2,9 @@ package net.eeebsiekat.dungeonry.block;
 
 import java.util.function.Function;
 
+import net.eeebsiekat.dungeonry.block.custom.*;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -11,18 +13,40 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import net.eeebsiekat.dungeonry.Dungeonry;
-import net.eeebsiekat.dungeonry.block.custom.BountyBoardBlock;
-import net.eeebsiekat.dungeonry.block.custom.DungeonDoorBlock;
 
 public final class ModBlocks {
     public static final Block BOUNTY_BOARD = register("bounty_board", BountyBoardBlock::new,
-            BlockBehaviour.Properties.of().strength(2.0F).sound(BlockSoundSets.WOOD));
+            BlockBehaviour.Properties.of()
+                    .strength(2.0F)
+                    .sound(BlockSoundSets.WOOD));
 
     public static final Block DUNGEON_DOOR = register("dungeon_door", DungeonDoorBlock::new,
-            BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noOcclusion().noLootTable());
+            BlockBehaviour.Properties.of()
+                    .strength(-1.0F, 3600000.0F)
+                    .noOcclusion()
+                    .noLootTable());
 
-    public static final Block SHIPS_WHEEL = register("ships_wheel", Block::new,
-            BlockBehaviour.Properties.of().strength(2.0F).sound(BlockSoundSets.WOOD));
+    public static final Block SHIPS_WHEEL = register("ships_wheel", ShipsWheelBlock::new,
+            BlockBehaviour.Properties.of()
+                    .strength(2.0F)
+                    .sound(BlockSoundSets.WOOD)
+                    .noOcclusion());
+
+    public static final Block SHIPS_WHEEL_CHANDELIER = register("ships_wheel_chandelier",
+            props -> new ChandelierBlock(props,
+                    new ParticleSpot(8.0,  8.5, -3.0,   ParticleTypes.SMALL_FLAME, 0.8F),  // N
+                    new ParticleSpot(15.78, 8.5,  0.22, ParticleTypes.SMALL_FLAME, 0.8F),  // NE
+                    new ParticleSpot(19.0,  8.5,  8.0,  ParticleTypes.SMALL_FLAME, 0.8F),  // E
+                    new ParticleSpot(15.78, 8.5, 15.78, ParticleTypes.SMALL_FLAME, 0.8F),  // SE
+                    new ParticleSpot(8.0,  8.5, 19.0,   ParticleTypes.SMALL_FLAME, 0.8F),  // S
+                    new ParticleSpot(0.22,  8.5, 15.78, ParticleTypes.SMALL_FLAME, 0.8F),  // SW
+                    new ParticleSpot(-3.0,  8.5,  8.0,  ParticleTypes.SMALL_FLAME, 0.8F),  // W
+                    new ParticleSpot(0.22,  8.5,  0.22, ParticleTypes.SMALL_FLAME, 0.8F)), // NW
+            BlockBehaviour.Properties.of()
+                    .strength(2.0F)
+                    .sound(BlockSoundSets.WOOD)
+                    .lightLevel(state -> state.getValue(ChandelierBlock.LIT) ? 15 : 0)
+                    .noOcclusion());
 
     private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Dungeonry.id(name));

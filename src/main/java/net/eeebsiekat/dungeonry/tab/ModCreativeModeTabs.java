@@ -13,7 +13,12 @@ public final class ModCreativeModeTabs {
             entries.accept(ModItems.WINTERHORN_SPEAR);
             entries.accept(ModItems.PRACTICE_DUMMY);
         });
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
-                .register(entries -> entries.accept(ModItems.BOUNTY_BOARD));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
+            entries.accept(ModItems.BOUNTY_BOARD);
+        });
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(entries -> {
+            entries.accept(ModItems.SHIPS_WHEEL);
+            entries.accept(ModItems.SHIPS_WHEEL_CHANDELIER);
+        });
     }
 }

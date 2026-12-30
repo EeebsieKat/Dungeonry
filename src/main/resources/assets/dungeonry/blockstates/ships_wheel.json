@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dungeonry:block/ships_wheel"
+    },
+    "facing=east":  {
+      "model": "dungeonry:block/ships_wheel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dungeonry:block/ships_wheel",
+      "y": 180
+    },
+    "facing=west":  {
+      "model": "dungeonry:block/ships_wheel",
+      "y": 270
+    }
+  }
+}

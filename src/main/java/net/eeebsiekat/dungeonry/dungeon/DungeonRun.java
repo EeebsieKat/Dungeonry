@@ -1,15 +1,13 @@
 package net.eeebsiekat.dungeonry.dungeon;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
+import net.eeebsiekat.dungeonry.block.entity.DungeonDoorBlockEntity;
 import net.eeebsiekat.dungeonry.network.ClearPayload;
 import net.eeebsiekat.dungeonry.network.MapPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -46,7 +44,7 @@ final class DungeonRun {
 
     final RuntimeLevelHandle handle;
     final Vec3 spawn;
-    final Set<UUID> members = new HashSet<>();
+    final Set<UUID> members = new LinkedHashSet<>();
     final Set<UUID> downed = new HashSet<>();
 
     private final String name;
@@ -56,15 +54,17 @@ final class DungeonRun {
     private final ServerBossEvent bar;
     private boolean cleared;
     private int countdown = COUNTDOWN;
+    final GlobalPos door;
 
     private final List<DungeonGenerator.Room> rooms;
 
-    DungeonRun(RuntimeLevelHandle handle, DungeonGenerator.Layout layout, BlockPos origin, int doorLevel, String name) {
+    DungeonRun(RuntimeLevelHandle handle, DungeonGenerator.Layout layout, BlockPos origin, int doorLevel, String name, GlobalPos door) {
         this.handle = handle;
         this.spawn = layout.spawn();
         this.rooms = layout.rooms();
         this.doorLevel = doorLevel;
         this.name = name;
+        this.door = door;
         this.bar = new ServerBossEvent(Mth.createInsecureUUID(level().getRandom()), Component.literal("Dungeon"),
                 BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
         setupSpawners(origin);
@@ -76,6 +76,18 @@ final class DungeonRun {
 
     boolean isCleared() {
         return cleared;
+    }
+
+    ServerPlayer leader() {
+        for (UUID id : members) {
+            for (ServerPlayer player : level().players()) {
+                if (player.getUUID().equals(id)) {
+                    return player;
+                }
+            }
+        }
+
+        return null;
     }
 
     private void setupSpawners(BlockPos origin) {
@@ -112,7 +124,6 @@ final class DungeonRun {
         return doorLevel <= 5 ? 1 : doorLevel <= 11 ? 2 : 3;
     }
 
-    /** Returns true when it's time to send everyone home. */
     boolean tick(MinecraftServer server) {
         if (server.getTickCount() % 5 == 0) {
             sendMap();
@@ -142,10 +153,10 @@ final class DungeonRun {
         List<MapPayload.Dot> dots = level().players().stream()
                 .map(player -> new MapPayload.Dot(player.getUUID(), player.getBlockX(), player.getBlockZ()))
                 .toList();
-        MapPayload payload = new MapPayload(shown, dots);
+        ServerPlayer leader = leader();
 
         for (ServerPlayer player : level().players()) {
-            ServerPlayNetworking.send(player, payload);
+            ServerPlayNetworking.send(player, new MapPayload(shown, dots, player == leader));
         }
     }
 
@@ -268,6 +279,14 @@ final class DungeonRun {
                     player.sendSystemMessage(Component.literal("The party was wiped out. The dungeon has closed"));
                 }
             }
+        }
+
+        ServerLevel doorLevelWorld = level().getServer().getLevel(door.dimension());
+
+        if (doorLevelWorld != null
+                && doorLevelWorld.getBlockEntity(door.pos()) instanceof DungeonDoorBlockEntity entity) {
+            long minutes = 4L * tier() * (cleared ? 1 : 2);
+            entity.lock(minutes * 60 * 20);
         }
 
         handle.delete();

@@ -35,11 +35,15 @@ public class DungeonDoorBlockEntity extends BlockEntity {
     private float openness;
     private float previousOpenness;
 
+    private long lockedUntil;
+    private boolean busy;
+
     public DungeonDoorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DUNGEON_DOOR, pos, state);
     }
 
     public void setup(String dungeon, int requiredLevel) {
+        lockedUntil = 0;
         this.dungeon = dungeon;
         this.requiredLevel = requiredLevel;
         setChanged();
@@ -63,6 +67,8 @@ public class DungeonDoorBlockEntity extends BlockEntity {
 
         if (type == null) {
             say(player, "This door leads nowhere");
+        } else if (isLocked()) {
+            say(player, lockMessage());
         } else if (Levels.get(player) < requiredLevel) {
             say(player, "You need a " + Levels.cardName(requiredLevel) + " card");
         } else {
@@ -79,6 +85,20 @@ public class DungeonDoorBlockEntity extends BlockEntity {
         if (world.isClientSide()) {
             previousOpenness = openness;
             openness = Math.clamp(openness + (open ? 0.08F : -0.08F), 0.0F, 1.0F);
+            return;
+        }
+
+        if (world.getGameTime() % 20 == 0) {
+            boolean now = Dungeons.isDoorBusy(GlobalPos.of(world.dimension(), pos));
+
+            if (now != busy) {
+                busy = now;
+                sync();
+            }
+        }
+
+        if (open && isLocked()) {
+            setOpen(false);
             return;
         }
 
@@ -103,6 +123,10 @@ public class DungeonDoorBlockEntity extends BlockEntity {
     }
 
     private void enter(ServerPlayer player, Direction facing) {
+        if (isLocked() || Dungeons.isDoorBusy(GlobalPos.of(level.dimension(), worldPosition))) {
+            return;
+        }
+
         Vec3 front = Vec3.atBottomCenterOf(worldPosition.relative(facing, 2));
         String refusal = DungeonLobby.join(player, GlobalPos.of(level.dimension(), worldPosition),
                 dungeon, requiredLevel);
@@ -138,6 +162,8 @@ public class DungeonDoorBlockEntity extends BlockEntity {
         super.saveAdditional(output);
         output.putString("dungeon", dungeon);
         output.putInt("required_level", requiredLevel);
+        output.putLong("locked_until", lockedUntil);
+        output.putBoolean("busy", busy);
     }
 
     @Override
@@ -145,6 +171,8 @@ public class DungeonDoorBlockEntity extends BlockEntity {
         super.loadAdditional(input);
         dungeon = input.getStringOr("dungeon", "");
         requiredLevel = input.getIntOr("required_level", 1);
+        lockedUntil = input.getLongOr("locked_until", 0L);
+        busy = input.getBooleanOr("busy", false);
     }
 
     @Override
@@ -155,5 +183,31 @@ public class DungeonDoorBlockEntity extends BlockEntity {
     @Override
     public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
+    }
+
+    public boolean isLocked() {
+        return level != null && (busy || level.getGameTime() < lockedUntil);
+    }
+
+    public int secondsLeft() {
+        long ticks = level == null ? 0 : lockedUntil - level.getGameTime();
+        return ticks > 0 ? (int) ((ticks + 19) / 20) : 0;
+    }
+
+    public void lock(long ticks) {
+        lockedUntil = level.getGameTime() + ticks;
+        busy = false;
+        sync();
+    }
+
+    private void sync() {
+        setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    private String lockMessage() {
+        int seconds = secondsLeft();
+        return seconds == 0 ? "A group is inside"
+                : String.format("The door is locked (%d:%02d)", seconds / 60, seconds % 60);
     }
 }

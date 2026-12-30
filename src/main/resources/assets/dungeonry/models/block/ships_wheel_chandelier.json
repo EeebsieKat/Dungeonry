@@ -3,10 +3,10 @@
 	"credit": "Made with Blockbench",
 	"texture_size": [128, 128],
 	"textures": {
-		"0": "dungeonry:block/ships_wheel",
-		"1": "block/iron_chain",
-		"2": "block/candle",
-		"particle": "dungeonry:block/ships_wheel"
+		"0": "dungeonry:block/ships_wheel_remapped",
+		"1": "minecraft:block/iron_chain",
+		"2": "minecraft:block/candle",
+		"particle": "dungeonry:block/ships_wheel_remapped"
 	},
 	"elements": [
 		{

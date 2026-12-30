@@ -11,5 +11,6 @@ public final class ModNetworking {
         PayloadTypeRegistry.serverboundPlay().register(LobbyActionPayload.TYPE, LobbyActionPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(MapPayload.TYPE, MapPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ClearPayload.TYPE, ClearPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(LeaveDungeonPayload.TYPE, LeaveDungeonPayload.CODEC);
     }
 }

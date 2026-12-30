@@ -17,6 +17,7 @@ import net.eeebsiekat.dungeonry.block.ModBlocks;
 import net.eeebsiekat.dungeonry.block.custom.DungeonDoorBlock;
 import net.eeebsiekat.dungeonry.block.entity.DungeonDoorBlockEntity;
 import net.eeebsiekat.dungeonry.network.ClearPayload;
+import net.eeebsiekat.dungeonry.network.LeaveDungeonPayload;
 import net.eeebsiekat.dungeonry.network.MapPayload;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -27,6 +28,7 @@ import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -105,6 +107,27 @@ public final class Dungeons {
                         .then(literal("place").then(argument("pos", BlockPosArgument.blockPos())
                                 .then(argument("type", StringArgument.word())
                                         .then(argument("level", StringArgument.word()).executes(Dungeons::place)))))));
+
+        ServerPlayNetworking.registerGlobalReceiver(LeaveDungeonPayload.TYPE,
+                (payload, context) -> leaveParty(context.player()));
+    }
+
+    public static boolean isDoorBusy(GlobalPos door) {
+        return RUNS.stream().anyMatch(run -> run.door.equals(door));
+    }
+
+    private static void leaveParty(ServerPlayer player) {
+        DungeonRun run = find((ServerLevel) player.level());
+
+        if (run == null || run.leader() != player) {
+            return;
+        }
+
+        for (ServerPlayer member : List.copyOf(run.level().players())) {
+            if (isInside(member)) {
+                sendBack(member);
+            }
+        }
     }
 
     private static int leave(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -186,7 +209,7 @@ public final class Dungeons {
         return RUNS.stream().anyMatch(run -> run.handle == handle);
     }
 
-    public static RuntimeLevelHandle create(MinecraftServer server, DungeonTypes.Type type, int doorLevel) {
+    public static RuntimeLevelHandle create(MinecraftServer server, DungeonTypes.Type type, int doorLevel, GlobalPos door) {
         Identifier id = Identifier.parse(type.structure());
         Optional<Holder.Reference<StructureTemplatePool>> pool = server.registryAccess()
                 .lookupOrThrow(Registries.TEMPLATE_POOL)
@@ -213,7 +236,7 @@ public final class Dungeons {
             return null;
         }
 
-        RUNS.add(new DungeonRun(run, layout, ORIGIN, doorLevel, type.name()));
+        RUNS.add(new DungeonRun(run, layout, ORIGIN, doorLevel, type.name(), door));
         return run;
     }
 

@@ -198,7 +198,12 @@ public final class DungeonLobby {
             return;
         }
 
-        RuntimeLevelHandle run = Dungeons.create(server, type, lobby.level);
+        if (Dungeons.isDoorBusy(door)) {
+            player.sendOverlayMessage(Component.literal("A group is already inside"));
+            return;
+        }
+
+        RuntimeLevelHandle run = Dungeons.create(server, type, lobby.level, door);
 
         if (run == null) {
             player.sendOverlayMessage(Component.literal("All dungeons are busy. Try again soon"));
