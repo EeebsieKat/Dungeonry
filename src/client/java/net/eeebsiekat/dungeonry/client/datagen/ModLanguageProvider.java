@@ -21,6 +21,7 @@ public class ModLanguageProvider extends FabricLanguageProvider {
         translations.add(ModBlocks.BOUNTY_BOARD, "Bounty Board");
         translations.add(ModBlocks.DUNGEON_DOOR, "Dungeon Door");
         translations.add(ModItems.WINTERHORN_SPEAR, "Winterhorn Spear");
+        translations.add(ModItems.DUNGEON_KEY, "Dungeon Key");
         translations.add(ModItems.PRACTICE_DUMMY, "Practice Dummy");
         translations.add(ModEntities.PRACTICE_DUMMY, "Practice Dummy");
         translations.add("enchantment.dungeonry.skyward", "Skyward");

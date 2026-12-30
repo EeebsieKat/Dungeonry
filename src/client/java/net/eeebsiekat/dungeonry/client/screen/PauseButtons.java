@@ -30,10 +30,9 @@ public final class PauseButtons {
                 return;
             }
 
-            Button leave = Button.builder(Component.literal("Leave Dungeon"), pressed -> {
-                        ClientPlayNetworking.send(LeaveDungeonPayload.INSTANCE);
-                        client.gui.setScreen(null);
-                    })
+            Button leave = Button.builder(Component.literal(DungeonMapHud.map.button()), pressed -> {ClientPlayNetworking.send(LeaveDungeonPayload.INSTANCE);
+                client.gui.setScreen(null);
+            })
                     .bounds(width / 2 - 102, bottom + 4, 204, 20)
                     .build();
 

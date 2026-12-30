@@ -22,8 +22,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.TrialSpawnerBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
+import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -40,7 +39,11 @@ import xyz.nucleoid.fantasy.RuntimeLevelHandle;
 
 final class DungeonRun {
     private static final int CHUNK_RADIUS = 9;
-    private static final int COUNTDOWN = 200;
+    private static final int COUNTDOWN = 100;
+    private static final int MAX_STAY = 6000;
+
+    private final Set<UUID> ready = new HashSet<>();
+    private int stayLeft = MAX_STAY;
 
     final RuntimeLevelHandle handle;
     final Vec3 spawn;
@@ -99,6 +102,15 @@ final class DungeonRun {
         for (int x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; x++) {
             for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; z++) {
                 for (BlockEntity entity : level.getChunk(centerX + x, centerZ + z).getBlockEntities().values()) {
+                    if (entity instanceof ChestBlockEntity || entity instanceof BarrelBlockEntity) {
+                        RandomizableContainerBlockEntity chest = (RandomizableContainerBlockEntity) entity;
+                        chest.clearContent();
+                        chest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, Dungeonry.id("chests/tier" + tier)));
+                        chest.setLootTableSeed(level.getRandom().nextLong());
+                        chest.setChanged();
+                        continue;
+                    }
+
                     if (!(entity instanceof TrialSpawnerBlockEntity spawner)) {
                         continue;
                     }
@@ -134,14 +146,29 @@ final class DungeonRun {
         }
 
         if (cleared) {
-            countdown--;
+            stayLeft--;
+            countdown = allReady() ? countdown - 1 : COUNTDOWN;
         }
 
-        if (server.getTickCount() % 10 == 0 || cleared && countdown % 20 == 0) {
+        if (server.getTickCount() % 10 == 0) {
             update(server);
         }
 
-        return cleared && countdown <= 0;
+        return cleared && (countdown <= 0 || stayLeft <= 0);
+    }
+
+    void toggleReady(ServerPlayer player) {
+        if (!ready.remove(player.getUUID())) {
+            ready.add(player.getUUID());
+        }
+    }
+
+    private int readyCount() {
+        return (int) level().players().stream().filter(player -> ready.contains(player.getUUID())).count();
+    }
+
+    private boolean allReady() {
+        return !level().players().isEmpty() && readyCount() == level().players().size();
     }
 
     private void sendMap() {
@@ -156,7 +183,10 @@ final class DungeonRun {
         ServerPlayer leader = leader();
 
         for (ServerPlayer player : level().players()) {
-            ServerPlayNetworking.send(player, new MapPayload(shown, dots, player == leader));
+            String button = !cleared ? "Leave Dungeon"
+                    : (ready.contains(player.getUUID()) ? "Not Ready" : "Ready to Leave")
+                    + " (" + readyCount() + "/" + level().players().size() + ")";
+            ServerPlayNetworking.send(player, new MapPayload(shown, dots, cleared || player == leader, button));
         }
     }
 
@@ -170,9 +200,14 @@ final class DungeonRun {
         level().players().forEach(bar::addPlayer);
 
         if (cleared) {
-            bar.setName(Component.literal("Cleared! Going home in " + Math.max(0, countdown / 20)));
+            int seconds = stayLeft / 20;
+            String text = allReady()
+                    ? "Leaving in " + (countdown / 20 + 1)
+                    : String.format("Cleared! Ready: %d/%d (Esc) - closes in %d:%02d",
+                    readyCount(), level().players().size(), seconds / 60, seconds % 60);
+            bar.setName(Component.literal(text));
             bar.setColor(BossEvent.BossBarColor.GREEN);
-            bar.setProgress(Math.max(0, countdown) / (float) COUNTDOWN);
+            bar.setProgress(Math.max(0, stayLeft) / (float) MAX_STAY);
             return;
         }
 

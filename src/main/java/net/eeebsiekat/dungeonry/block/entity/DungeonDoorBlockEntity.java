@@ -3,6 +3,7 @@ package net.eeebsiekat.dungeonry.block.entity;
 import net.eeebsiekat.dungeonry.dungeon.DungeonLobby;
 import net.eeebsiekat.dungeonry.dungeon.DungeonTypes;
 import net.eeebsiekat.dungeonry.dungeon.Dungeons;
+import net.eeebsiekat.dungeonry.item.ModItems;
 import net.eeebsiekat.dungeonry.level.Levels;
 import net.eeebsiekat.dungeonry.block.ModBlocks;
 import net.eeebsiekat.dungeonry.block.custom.DungeonDoorBlock;
@@ -15,6 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -67,16 +69,33 @@ public class DungeonDoorBlockEntity extends BlockEntity {
 
         if (type == null) {
             say(player, "This door leads nowhere");
-        } else if (isLocked()) {
-            say(player, lockMessage());
         } else if (Levels.get(player) < requiredLevel) {
             say(player, "You need a " + Levels.cardName(requiredLevel) + " card");
+        } else if (isLocked() && !useKey(player)) {
+            say(player, lockMessage());
         } else {
             openTicks = OPEN_TICKS;
             setOpen(true);
             level.playSound(null, worldPosition, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.6F);
             say(player, type.name() + " is open");
         }
+    }
+
+    private boolean useKey(ServerPlayer player) {
+        ItemStack held = player.getMainHandItem();
+
+        if (busy || Dungeons.isDoorBusy(GlobalPos.of(level.dimension(), worldPosition))
+                || !held.is(ModItems.DUNGEON_KEY)) {
+            return false;
+        }
+
+        if (!player.hasInfiniteMaterials()) {
+            held.shrink(1);
+        }
+
+        lockedUntil = 0;
+        sync();
+        return true;
     }
 
     public void tick(Level world, BlockPos pos, BlockState state) {

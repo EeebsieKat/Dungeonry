@@ -69,7 +69,6 @@ public final class Dungeons {
     private static final int MAX_ACTIVE = 3;
     private static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
     private static final Set<ServerPlayer> DOWNED = new HashSet<>();
-    private static final Map<UUID, ClearPayload> RESULTS = new HashMap<>();
 
     private record ReturnPoint(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch, GameType mode) {
         static final Codec<ReturnPoint> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -119,7 +118,16 @@ public final class Dungeons {
     private static void leaveParty(ServerPlayer player) {
         DungeonRun run = find((ServerLevel) player.level());
 
-        if (run == null || run.leader() != player) {
+        if (run == null) {
+            return;
+        }
+
+        if (run.isCleared()) {
+            run.toggleReady(player);
+            return;
+        }
+
+        if (run.leader() != player) {
             return;
         }
 
@@ -155,12 +163,6 @@ public final class Dungeons {
                 point.yaw(), point.pitch(), TeleportTransition.DO_NOTHING));
         player.setGameMode(point.mode());
         ServerPlayNetworking.send(player, MapPayload.EMPTY);
-
-        ClearPayload result = RESULTS.remove(player.getUUID());
-
-        if (result != null) {
-            ServerPlayNetworking.send(player, result);
-        }
     }
 
     private static void tick(MinecraftServer server) {
@@ -198,11 +200,7 @@ public final class Dungeons {
     }
 
     static void showResult(ServerPlayer player, ClearPayload result) {
-        if (isInside(player)) {
-            RESULTS.put(player.getUUID(), result);
-        } else {
-            ServerPlayNetworking.send(player, result);
-        }
+        ServerPlayNetworking.send(player, result);
     }
 
     public static boolean isActive(RuntimeLevelHandle handle) {

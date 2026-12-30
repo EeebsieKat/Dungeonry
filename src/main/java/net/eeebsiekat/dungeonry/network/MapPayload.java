@@ -10,7 +10,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-public record MapPayload(List<Room> rooms, List<Dot> dots, boolean canLeave) implements CustomPacketPayload {
+public record MapPayload(List<Room> rooms, List<Dot> dots, boolean canLeave, String button) implements CustomPacketPayload {
     public record Room(int x, int z, int width, int depth, boolean pending) {
         static final StreamCodec<ByteBuf, Room> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Room::x,
@@ -29,7 +29,7 @@ public record MapPayload(List<Room> rooms, List<Dot> dots, boolean canLeave) imp
                 Dot::new);
     }
 
-    public static final MapPayload EMPTY = new MapPayload(List.of(), List.of(), false);
+    public static final MapPayload EMPTY = new MapPayload(List.of(), List.of(), false, "");
 
     public static final Type<MapPayload> TYPE = new Type<>(Dungeonry.id("dungeon_map"));
 
@@ -37,6 +37,7 @@ public record MapPayload(List<Room> rooms, List<Dot> dots, boolean canLeave) imp
             Room.CODEC.apply(ByteBufCodecs.list()), MapPayload::rooms,
             Dot.CODEC.apply(ByteBufCodecs.list()), MapPayload::dots,
             ByteBufCodecs.BOOL, MapPayload::canLeave,
+            ByteBufCodecs.STRING_UTF8, MapPayload::button,
             MapPayload::new);
 
     @Override

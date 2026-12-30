@@ -1,5 +1,8 @@
 package net.eeebsiekat.dungeonry.client.screen;
 
+import net.eeebsiekat.dungeonry.client.hud.DungeonMapHud;
+import net.eeebsiekat.dungeonry.network.LeaveDungeonPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
@@ -44,8 +47,23 @@ public class ClearScreen extends Screen {
 
     @Override
     protected void init() {
-        addRenderableWidget(Button.builder(Component.literal("Continue"), pressed -> onClose())
-                .bounds(width / 2 - 50, panelTop() + 194, 100, 20)
+        int y = panelTop() + 194;
+
+        if (DungeonMapHud.map.rooms().isEmpty()) {
+            addRenderableWidget(Button.builder(Component.literal("Continue"), pressed -> onClose())
+                    .bounds(width / 2 - 50, y, 100, 20)
+                    .build());
+            return;
+        }
+
+        addRenderableWidget(Button.builder(Component.literal("Keep Looting"), pressed -> onClose())
+                .bounds(width / 2 - 90, y, 88, 20)
+                .build());
+        addRenderableWidget(Button.builder(Component.literal("Ready to Leave"), pressed -> {
+                    ClientPlayNetworking.send(LeaveDungeonPayload.INSTANCE);
+                    onClose();
+                })
+                .bounds(width / 2 + 2, y, 88, 20)
                 .build());
     }
 

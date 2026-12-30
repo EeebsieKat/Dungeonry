@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ToolMaterial;
 
 import net.eeebsiekat.dungeonry.Dungeonry;
@@ -33,6 +34,9 @@ public final class ModItems {
     public static final Item SHIPS_WHEEL_CHANDELIER = register("ships_wheel_chandelier",
             properties -> new BlockItem(ModBlocks.SHIPS_WHEEL_CHANDELIER, properties),
             new Item.Properties().useBlockDescriptionPrefix());
+
+    public static final Item DUNGEON_KEY = register("dungeon_key", Item::new,
+            new Item.Properties().stacksTo(16).rarity(Rarity.EPIC));
 
     private static Item register(String name, Function<Item.Properties, Item> factory,
                                  Item.Properties properties) {
