@@ -30,5 +30,9 @@ public class ModLanguageProvider extends FabricLanguageProvider {
         translations.add(ModBlocks.SHIPS_WHEEL, "Ship's Wheel");
         translations.add(ModBlocks.SHIPS_WHEEL_CHANDELIER, "Ship's Wheel Chandelier");
         translations.add(ModBlocks.LANTERN_CHANDELIER, "Lantern Chandelier");
+
+        //Utility
+        translations.add("key.dungeonry.expand_map", "Expand Dungeon Map");
+        translations.add("key.category.dungeonry.main", "Dungeonry");
     }
 }

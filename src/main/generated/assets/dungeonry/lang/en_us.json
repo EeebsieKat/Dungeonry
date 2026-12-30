@@ -8,5 +8,7 @@
   "entity.dungeonry.practice_dummy": "Practice Dummy",
   "item.dungeonry.dungeon_key": "Dungeon Key",
   "item.dungeonry.practice_dummy": "Practice Dummy",
-  "item.dungeonry.winterhorn_spear": "Winterhorn Spear"
+  "item.dungeonry.winterhorn_spear": "Winterhorn Spear",
+  "key.category.dungeonry.main": "Dungeonry",
+  "key.dungeonry.expand_map": "Expand Dungeon Map"
 }

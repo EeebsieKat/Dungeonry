@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
+import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
@@ -32,6 +33,7 @@ final class DungeonGenerator {
     private static final Identifier SEWER = Dungeonry.id("sewer");
     private static final int DEPTH = 20;
     private static final int CHUNK_RADIUS = 9;
+    private static final int MAX_SPAWNERS = 100;
 
     record Room(BoundingBox box, boolean sewer) {}
 
@@ -90,7 +92,13 @@ final class DungeonGenerator {
             setBlock(level, jigsaw.getBlockPos(), jigsaw.getFinalState());
         }
 
-        return spawn == null ? null : new Layout(spawn, rooms);
+        int spawners = countSpawners(level, origin);
+
+        if (spawn == null || spawners == 0 || spawners > MAX_SPAWNERS) {
+            return null;
+        }
+
+        return new Layout(spawn, rooms);
     }
 
     private static List<JigsawBlockEntity> findJigsaws(ServerLevel level, BlockPos origin) {
@@ -109,6 +117,24 @@ final class DungeonGenerator {
         }
 
         return found;
+    }
+
+    private static int countSpawners(ServerLevel level, BlockPos origin) {
+        int count = 0;
+        int centerX = SectionPos.blockToSectionCoord(origin.getX());
+        int centerZ = SectionPos.blockToSectionCoord(origin.getZ());
+
+        for (int x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; x++) {
+            for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; z++) {
+                for (BlockEntity entity : level.getChunk(centerX + x, centerZ + z).getBlockEntities().values()) {
+                    if (entity instanceof TrialSpawnerBlockEntity) {
+                        count++;
+                    }
+                }
+            }
+        }
+
+        return count;
     }
 
     private static boolean isOpen(ServerLevel level, BlockPos pos) {

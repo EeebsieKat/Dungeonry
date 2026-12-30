@@ -67,6 +67,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 
 public final class Dungeons {
     private static final int MAX_ACTIVE = 3;
+    private static final int MAX_ATTEMPTS = 20;
     private static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
     private static final Set<ServerPlayer> DOWNED = new HashSet<>();
 
@@ -218,24 +219,28 @@ public final class Dungeons {
             return null;
         }
 
-        RuntimeLevelHandle run = Fantasy.get(server).openTemporaryLevel(new RuntimeLevelConfig()
-                .setSeed(ThreadLocalRandom.current().nextLong())
-                .setGenerator(new VoidChunkGenerator(server))
-                .setGameRule(GameRules.MOB_GRIEFING, false)
-                .setDifficulty(Difficulty.NORMAL)
-                .setGameRule(GameRules.KEEP_INVENTORY, true));
+        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+            RuntimeLevelHandle run = Fantasy.get(server).openTemporaryLevel(new RuntimeLevelConfig()
+                    .setSeed(ThreadLocalRandom.current().nextLong())
+                    .setGenerator(new VoidChunkGenerator(server))
+                    .setGameRule(GameRules.MOB_GRIEFING, false)
+                    .setDifficulty(Difficulty.NORMAL)
+                    .setGameRule(GameRules.KEEP_INVENTORY, true));
 
-        DungeonGenerator.Layout layout = pool.isPresent()
-                ? DungeonGenerator.generate(run.asLevel(), pool.get(), ORIGIN, id)
-                : placeRoom(run.asLevel(), template.get());
+            DungeonGenerator.Layout layout = pool.isPresent()
+                    ? DungeonGenerator.generate(run.asLevel(), pool.get(), ORIGIN, id)
+                    : placeRoom(run.asLevel(), template.get());
 
-        if (layout == null) {
+            if (layout != null) {
+                RUNS.add(new DungeonRun(run, layout, ORIGIN, doorLevel, type.name(), door));
+                return run;
+            }
+
             run.delete();
-            return null;
         }
 
-        RUNS.add(new DungeonRun(run, layout, ORIGIN, doorLevel, type.name(), door));
-        return run;
+        System.out.println("[Dungeonry] No valid layout for " + id + " after " + MAX_ATTEMPTS + " tries");
+        return null;
     }
 
     private static DungeonGenerator.Layout placeRoom(ServerLevel level, StructureTemplate template) {

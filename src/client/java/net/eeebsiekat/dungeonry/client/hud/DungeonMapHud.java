@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.eeebsiekat.dungeonry.network.MapPayload;
 
 public final class DungeonMapHud {
-    private static final int SIZE = 70;
+    public static boolean expanded;
     private static final float SCALE = 1.25F;
 
     public static MapPayload map = MapPayload.EMPTY;
@@ -20,10 +20,11 @@ public final class DungeonMapHud {
             return;
         }
 
-        int left = graphics.guiWidth() - SIZE - 4;
-        int top = graphics.guiHeight() - SIZE - 4;
-        int centerX = left + SIZE / 2;
-        int centerZ = top + SIZE / 2;
+        int size = expanded ? 140 : 70;
+        int left = graphics.guiWidth() - size - 4;
+        int top = graphics.guiHeight() - size - 4;
+        int centerX = left + size / 2;
+        int centerZ = top + size / 2;
         double playerX = client.player.getX();
         double playerZ = client.player.getZ();
 
@@ -41,11 +42,10 @@ public final class DungeonMapHud {
                 z2 = Math.max(z2, z1 + 1);
             }
 
-            // Cut off anything outside the map area
             x1 = Math.max(x1, left);
             z1 = Math.max(z1, top);
-            x2 = Math.min(x2, left + SIZE);
-            z2 = Math.min(z2, top + SIZE);
+            x2 = Math.min(x2, left + size);
+            z2 = Math.min(z2, top + size);
 
             if (x1 < x2 && z1 < z2) {
                 graphics.fill(x1, z1, x2, z2, room.pending() ? 0xFFD02020 : 0xFFFFFFFF);
@@ -58,7 +58,7 @@ public final class DungeonMapHud {
             int z = self ? centerZ : centerZ + (int) Math.round((dot.z() - playerZ) * SCALE);
             int radius = self ? 2 : 1;
 
-            if (x < left || x >= left + SIZE || z < top || z >= top + SIZE) {
+            if (x < left || x >= left + size || z < top || z >= top + size) {
                 continue;
             }
 

@@ -44,6 +44,7 @@ public class DungeonryClient implements ClientModInitializer {
         HudElementRegistry.addLast(Dungeonry.id("party"), PartyHud::extract);
         HudElementRegistry.addLast(Dungeonry.id("dungeon_map"), DungeonMapHud::extract);
         PauseButtons.register();
+        ModKeys.register();
     }
 
     private static void registerRenderers() {

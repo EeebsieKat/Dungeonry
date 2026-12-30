@@ -6,6 +6,7 @@ import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -185,10 +187,12 @@ final class DungeonLoops {
 
             corner.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
 
-            level.setBlock(link.corner().relative(toA, 3), Blocks.MUD_BRICKS.defaultBlockState(),
-                    Block.UPDATE_CLIENTS);
-            level.setBlock(link.corner().relative(toB, 3), Blocks.MUD_BRICKS.defaultBlockState(),
-                    Block.UPDATE_CLIENTS);
+            String id = corner.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.JIGSAW)
+                    .getFirst().nbt().getStringOr("final_state", "minecraft:air");
+            BlockState floor = BuiltInRegistries.BLOCK.getValue(Identifier.parse(id)).defaultBlockState();
+
+            level.setBlock(link.corner().relative(toA, 3), floor, Block.UPDATE_CLIENTS);
+            level.setBlock(link.corner().relative(toB, 3), floor, Block.UPDATE_CLIENTS);
             return;
         }
     }
