@@ -246,15 +246,27 @@ final class DungeonRun {
                 .create(LootContextParamSets.GIFT);
         List<ItemStack> shown = new ArrayList<>();
 
-        for (ItemStack stack : table.getRandomItems(params)) {
-            merge(shown, stack); // Before adding, which empties the stack
+        if (tier() == 3) {
+            ItemStack exotic = ExoticWeapons.roll(server, level().getRandom());
 
-            if (!player.getInventory().add(stack)) {
-                player.spawnAtLocation(level(), stack);
+            if (!exotic.isEmpty()) {
+                give(player, exotic, shown);
             }
         }
 
+        for (ItemStack stack : table.getRandomItems(params)) {
+            give(player, stack, shown);
+        }
+
         return shown;
+    }
+
+    private void give(ServerPlayer player, ItemStack stack, List<ItemStack> shown) {
+        merge(shown, stack);
+
+        if (!player.getInventory().add(stack)) {
+            player.spawnAtLocation(level(), stack);
+        }
     }
 
     private static void merge(List<ItemStack> list, ItemStack stack) {

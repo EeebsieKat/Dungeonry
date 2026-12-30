@@ -103,7 +103,7 @@ public final class Dungeons {
                         .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(literal("leave").executes(Dungeons::leave))
                         .then(literal("clear").executes(Dungeons::clear))
-                        .then(literal("reload").executes(context -> DungeonTypes.load() ? 1 : 0))
+                        .then(literal("reload").executes(context -> DungeonTypes.load() & ExoticWeapons.load() ? 1 : 0))
                         .then(literal("place").then(argument("pos", BlockPosArgument.blockPos())
                                 .then(argument("type", StringArgument.word())
                                         .then(argument("level", StringArgument.word()).executes(Dungeons::place)))))));

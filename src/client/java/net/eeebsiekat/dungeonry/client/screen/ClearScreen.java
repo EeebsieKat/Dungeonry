@@ -4,13 +4,17 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import net.eeebsiekat.dungeonry.Dungeonry;
 import net.eeebsiekat.dungeonry.level.Levels;
 import net.eeebsiekat.dungeonry.network.ClearPayload;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 public class ClearScreen extends Screen {
     private static final int PANEL_WIDTH = 200;
@@ -18,6 +22,9 @@ public class ClearScreen extends Screen {
     private static final int BAR_WIDTH = 120;
     private static final int BAR_HEIGHT = 10;
     private static final int CARD = 16;
+
+    private static final int ROWS = 5;
+    private int scroll;
 
     private static final Identifier BACKGROUND = Dungeonry.id("textures/gui/clear/background.png");
     private static final Identifier BAR_EMPTY = Dungeonry.id("textures/gui/clear/bar_empty.png");
@@ -97,25 +104,52 @@ public class ClearScreen extends Screen {
         centered(graphics, "LOOT:", middle, top + 80, 0xFFFFFF55);
 
         if (result.loot().isEmpty()) {
-            centered(graphics, result.downed() ? "None, you went down" : "None",
-                    middle, top + 96, 0xFFAAAAAA);
+            centered(graphics, result.downed() ? "None, you went down" : "None", middle, top + 96, 0xFFAAAAAA);
             return;
         }
 
-        int y = top + 92;
+        int end = Math.min(result.loot().size(), scroll + ROWS);
 
-        for (ItemStack stack : result.loot()) {
-            String name = stack.getHoverName().getString();
-
-            if (stack.getCount() > 1) {
-                name += " x" + stack.getCount();
-            }
-
+        for (int i = scroll; i < end; i++) {
+            ItemStack stack = result.loot().get(i);
+            Component name = describe(stack);
+            int y = top + 92 + (i - scroll) * 18;
             int rowLeft = middle - (CARD + 6 + font.width(name)) / 2;
+
             graphics.item(stack, rowLeft, y);
             graphics.text(font, name, rowLeft + CARD + 6, y + 4, 0xFFFFFFFF, true);
-            y += 18;
         }
+
+        if (scroll > 0) {
+            centered(graphics, "▲", middle + 88, top + 96, 0xFFFFFF55);
+        }
+
+        if (end < result.loot().size()) {
+            centered(graphics, "▼", middle + 88, top + 168, 0xFFFFFF55);
+        }
+    }
+
+    private static Component describe(ItemStack stack) {
+        MutableComponent name = stack.getHoverName().copy();
+        ItemEnchantments stored = stack.get(DataComponents.STORED_ENCHANTMENTS);
+
+        if (stored != null && !stored.isEmpty()) {
+            var first = stored.entrySet().iterator().next();
+            name = Enchantment.getFullname(first.getKey(), first.getIntValue()).copy();
+            name = Component.literal("Book: ").append(name);
+        }
+
+        if (stack.getCount() > 1) {
+            name.append(" x" + stack.getCount());
+        }
+
+        return name;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, result.loot().size() - ROWS));
+        return true;
     }
 
     private boolean exists(Identifier texture) {

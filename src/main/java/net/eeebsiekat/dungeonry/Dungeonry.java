@@ -1,5 +1,6 @@
 package net.eeebsiekat.dungeonry;
 
+import net.eeebsiekat.dungeonry.dungeon.ExoticWeapons;
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.api.ModInitializer;
@@ -49,6 +50,7 @@ public class Dungeonry implements ModInitializer {
         SoftLanding.register();
         Dungeons.register();
         DungeonTypes.load();
+        ExoticWeapons.load();
         DungeonLobby.register();
     }
 }
