@@ -39,22 +39,31 @@ final class DungeonGenerator {
 
     record Room(BoundingBox box, boolean sewer) {}
 
-    record Layout(Vec3 spawn, List<Room> rooms) {}
+    record Size(int depth, int min, int max) {}
+
+    static final Size FLOOR = new Size(10, 6, 20);
+
+    record Layout(Vec3 spawn, List<Room> rooms, List<BlockPos> hole) {}
+
+    static Size size(int tier) {
+        return new Size(DEPTH[tier], MIN_SPAWNERS[tier], MAX_SPAWNERS[tier]);
+    }
 
     static Identifier piece(Identifier start, String name) {
         String path = start.getPath();
         return start.withPath(path.substring(0, path.lastIndexOf('/') + 1) + name);
     }
 
-    static Layout generate(ServerLevel level, Holder<StructureTemplatePool> pool, BlockPos origin, Identifier start, int tier) {
+    static Layout generate(ServerLevel level, Holder<StructureTemplatePool> pool, BlockPos origin, Identifier start, Size size, boolean drop) {
         List<JigsawBlockEntity> jigsaws;
         List<JigsawBlockEntity> openDoors;
         List<BoundingBox> boxes;
+        List<BlockPos> hole = List.of();
 
         RoomRecorder.start(level);
 
         try {
-            if (!JigsawPlacement.generateJigsaw(level, pool, START, DEPTH[tier], origin, true)) {
+            if (!JigsawPlacement.generateJigsaw(level, pool, START, size.depth(), origin, true)) {
                 return null;
             }
 
@@ -62,8 +71,17 @@ final class DungeonGenerator {
 
             // Find every open door before changing any blocks
             openDoors = jigsaws.stream().filter(jigsaw -> isOpen(level, jigsaw.getBlockPos())).toList();
+            openDoors = new ArrayList<>(DungeonLoops.connect(level, openDoors, start));
 
-            openDoors = DungeonLoops.connect(level, openDoors, start);
+            if (drop) {
+                StructureTemplate room = level.getServer().getStructureTemplateManager()
+                        .get(piece(start, "drop")).orElse(null);
+                hole = room == null ? null : placeDrop(level, room, openDoors, origin);
+
+                if (hole == null) {
+                    return null;
+                }
+            }
         } finally {
             boxes = RoomRecorder.stop();
         }
@@ -100,17 +118,17 @@ final class DungeonGenerator {
 
         List<BlockPos> spawners = findSpawners(level, origin);
 
-        if (spawn == null || spawners.size() < MIN_SPAWNERS[tier]) {
+        if (spawn == null || spawners.size() < size.min) {
             return null;
         }
 
         Collections.shuffle(spawners);
 
-        for (int i = MAX_SPAWNERS[tier]; i < spawners.size(); i++) {
+        for (int i = size.max; i < spawners.size(); i++) {
             level.setBlock(spawners.get(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
 
-        return new Layout(spawn, rooms);
+        return new Layout(spawn, rooms, hole);
     }
 
     private static List<JigsawBlockEntity> findJigsaws(ServerLevel level, BlockPos origin) {
@@ -170,14 +188,12 @@ final class DungeonGenerator {
                 .getFirst();
         Direction capFront = plug.state().getValue(JigsawBlock.ORIENTATION).front();
 
-        // Turn the cap so its jigsaw faces back into the room
         Rotation rotation = Arrays.stream(Rotation.values())
                 .filter(r -> r.rotate(capFront) == front.getOpposite())
                 .findFirst()
                 .orElse(Rotation.NONE);
         StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
 
-        // The layer behind the cap's jigsaw goes in the doorway. A one block thick cap uses the jigsaw layer
         BlockPos behind = plug.pos().relative(capFront.getOpposite());
         boolean thick = cap.getBoundingBox(new StructurePlaceSettings(), BlockPos.ZERO).isInside(behind);
         BlockPos anchor = thick ? behind : plug.pos();
@@ -189,6 +205,49 @@ final class DungeonGenerator {
             setBlock(level, door.relative(front.getOpposite()),
                     plug.nbt().getStringOr("final_state", "minecraft:air"));
         }
+    }
+
+    private static List<BlockPos> placeDrop(ServerLevel level, StructureTemplate room,
+                                            List<JigsawBlockEntity> openDoors, BlockPos origin) {
+        StructureTemplate.StructureBlockInfo plug = room
+                .filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.JIGSAW)
+                .getFirst();
+        Direction roomFront = plug.state().getValue(JigsawBlock.ORIENTATION).front();
+
+        List<JigsawBlockEntity> doors = new ArrayList<>(openDoors);
+        doors.sort((a, b) -> Double.compare(b.getBlockPos().distSqr(origin), a.getBlockPos().distSqr(origin)));
+
+        for (JigsawBlockEntity door : doors) {
+            BlockPos pos = door.getBlockPos();
+
+            if (door.getName().equals(SEWER) || !level.getBlockState(pos).is(Blocks.JIGSAW)) {
+                continue;
+            }
+
+            Direction front = level.getBlockState(pos).getValue(JigsawBlock.ORIENTATION).front();
+            Rotation rotation = Arrays.stream(Rotation.values())
+                    .filter(r -> r.rotate(roomFront) == front.getOpposite())
+                    .findFirst()
+                    .orElse(Rotation.NONE);
+            StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
+            BlockPos corner = pos.relative(front)
+                    .subtract(StructureTemplate.calculateRelativePosition(settings, plug.pos()));
+
+            if (!BlockPos.betweenClosedStream(room.getBoundingBox(settings, corner))
+                    .allMatch(spot -> level.getBlockState(spot).isAir())) {
+                continue;
+            }
+
+            room.placeInWorld(level, corner, corner, settings, level.getRandom(), Block.UPDATE_CLIENTS);
+            setBlock(level, pos.relative(front), plug.nbt().getStringOr("final_state", "minecraft:air"));
+            openDoors.remove(door);
+
+            return room.filterBlocks(corner, settings, Blocks.IRON_BARS).stream()
+                    .map(StructureTemplate.StructureBlockInfo::pos)
+                    .toList();
+        }
+
+        return null;
     }
 
     private static void setBlock(ServerLevel level, BlockPos pos, String id) {

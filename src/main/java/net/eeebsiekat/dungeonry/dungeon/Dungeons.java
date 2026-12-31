@@ -99,6 +99,8 @@ public final class Dungeons {
 
                 if (run == null || run.downed.contains(handler.player.getUUID())) {
                     sendBack(handler.player);
+                } else if (handler.player.position().distanceTo(run.spawn) > 256) {
+                    teleport(handler.player, run.level(), run.spawn, 0);
                 }
             }
         });
@@ -251,6 +253,11 @@ public final class Dungeons {
                     });
         }
 
+        List<Identifier> floors = type.floors() == null ? List.of()
+                : type.floors().stream().map(Identifier::parse).toList();
+        DungeonGenerator.Size size = floors.isEmpty() ? DungeonGenerator.size(doorLevel <= 5 ? 0
+                : doorLevel <= 11 ? 1 : 2) : DungeonGenerator.FLOOR;
+
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             RuntimeLevelHandle run = Fantasy.get(server).openTemporaryLevel(new RuntimeLevelConfig()
                     .setSeed(ThreadLocalRandom.current().nextLong())
@@ -259,12 +266,11 @@ public final class Dungeons {
                     .setDifficulty(Difficulty.NORMAL)
                     .setGameRule(GameRules.KEEP_INVENTORY, true));
 
-            DungeonGenerator.Layout layout = pool.isPresent()
-                    ? DungeonGenerator.generate(run.asLevel(), pool.get(), ORIGIN, id, doorLevel <= 5 ? 0 : doorLevel <= 11 ? 1 : 2)
+            DungeonGenerator.Layout layout = pool.isPresent() ? DungeonGenerator.generate(run.asLevel(), pool.get(), ORIGIN, id, size, !floors.isEmpty())
                     : placeRoom(run.asLevel(), template.get());
 
             if (layout != null) {
-                RUNS.add(new DungeonRun(run, layout, ORIGIN, doorLevel, type.name(), door));
+                RUNS.add(new DungeonRun(run, layout, ORIGIN, doorLevel, type.name(), door, floors));
                 return run;
             }
 
@@ -281,7 +287,7 @@ public final class Dungeons {
         Vec3 spawn = new Vec3(ORIGIN.getX() + template.getSize().getX() / 2.0, ORIGIN.getY() + 1,
                 ORIGIN.getZ() + template.getSize().getZ() / 2.0);
         return new DungeonGenerator.Layout(spawn, List.of(new DungeonGenerator.Room(
-                template.getBoundingBox(new StructurePlaceSettings(), ORIGIN), false)));
+                template.getBoundingBox(new StructurePlaceSettings(), ORIGIN), false)), List.of());
     }
 
     public static void send(ServerPlayer player, RuntimeLevelHandle run, Vec3 returnPos, float returnYaw) {

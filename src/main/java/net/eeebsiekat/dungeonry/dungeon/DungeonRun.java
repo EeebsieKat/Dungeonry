@@ -12,6 +12,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
@@ -21,6 +22,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TrialSpawnerBlock;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
@@ -50,7 +53,7 @@ final class DungeonRun {
     private int stayLeft = MAX_STAY;
 
     final RuntimeLevelHandle handle;
-    final Vec3 spawn;
+    Vec3 spawn;
     final Set<UUID> members = new LinkedHashSet<>();
     final Set<UUID> downed = new HashSet<>();
 
@@ -63,9 +66,13 @@ final class DungeonRun {
     private int countdown = COUNTDOWN;
     final GlobalPos door;
 
-    private final List<DungeonGenerator.Room> rooms;
+    private List<DungeonGenerator.Room> rooms;
+    private final List<Identifier> floors;
+    private int floor = 1;
+    private List<BlockPos> hole = List.of();
+    private int dropY;
 
-    DungeonRun(RuntimeLevelHandle handle, DungeonGenerator.Layout layout, BlockPos origin, int doorLevel, String name, GlobalPos door) {
+    DungeonRun(RuntimeLevelHandle handle, DungeonGenerator.Layout layout, BlockPos origin, int doorLevel, String name, GlobalPos door, List<Identifier> floors) {
         this.handle = handle;
         this.spawn = layout.spawn();
         this.rooms = layout.rooms();
@@ -74,6 +81,8 @@ final class DungeonRun {
         this.door = door;
         this.bar = new ServerBossEvent(Mth.createInsecureUUID(level().getRandom()), Component.literal("Dungeon"),
                 BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+        this.floors = floors;
+        setDrop(layout.hole());
         setupSpawners(origin);
     }
 
@@ -137,12 +146,20 @@ final class DungeonRun {
         }
     }
 
-    private int tier() {
+    private int baseTier() {
         return doorLevel <= 5 ? 1 : doorLevel <= 11 ? 2 : 3;
+    }
+
+    private int tier() {
+        return Math.min(3, baseTier() + (floor - 1) / 2);
     }
 
     boolean tick(MinecraftServer server) {
         emptyTicks = 0;
+
+        if (isDelve() && level().players().stream().anyMatch(player -> player.getY() < dropY - 3)) {
+            descend(server);
+        }
 
         if (server.getTickCount() % 5 == 0) {
             sendMap();
@@ -224,6 +241,19 @@ final class DungeonRun {
             }
         }
 
+        if (isDelve()) {
+            int needed = (spawners.size() + 1) / 2 - beaten.size();
+
+            if (needed <= 0) {
+                openDrop();
+            }
+
+            bar.setName(Component.literal("Floor " + floor + (needed > 0
+                    ? " - Spawners to open the drop: " + needed : " - The drop is open!")));
+            bar.setProgress(Math.min(1.0F, beaten.size() / (float) ((spawners.size() + 1) / 2)));
+            return;
+        }
+
         int left = spawners.size() - beaten.size();
         bar.setName(Component.literal("Spawners left: " + left));
         bar.setProgress(left / (float) spawners.size());
@@ -243,6 +273,11 @@ final class DungeonRun {
     }
 
     void clear(MinecraftServer server) {
+        if (isDelve()) {
+            openDrop();
+            return;
+        }
+
         if (cleared) {
             return;
         }
@@ -257,7 +292,13 @@ final class DungeonRun {
             }
 
             reward(player, fullXp());
-            List<ItemStack> loot = giveLoot(server, player, 1.0F);
+            List<ItemStack> loot = new ArrayList<>();
+
+            if (tier() == 3) {
+                giveExotic(server, player, loot);
+            }
+
+            giveLoot(server, player, tier(), 1.0F, loot);
 
             Dungeons.showResult(player, new ClearPayload(name, doorLevel, Levels.get(player),
                     Levels.getXp(player), fullXp(), false, loot));
@@ -304,38 +345,11 @@ final class DungeonRun {
 
         if (doorLevelWorld != null
                 && doorLevelWorld.getBlockEntity(door.pos()) instanceof DungeonDoorBlockEntity entity) {
-            long minutes = 4L * tier() * (cleared ? 1 : 2);
+            long minutes = 4L * baseTier() * (cleared || floor > 1 ? 1 : 2);
             entity.lock(minutes * 60 * 20);
         }
 
         handle.delete();
-    }
-
-    private List<ItemStack> giveLoot(MinecraftServer server, ServerPlayer player, float share) {
-        LootTable table = server.reloadableRegistries().getLootTable(
-                ResourceKey.create(Registries.LOOT_TABLE, Dungeonry.id("dungeon/tier" + tier())));
-        LootParams params = new LootParams.Builder(level())
-                .withParameter(LootContextParams.ORIGIN, player.position())
-                .withParameter(LootContextParams.THIS_ENTITY, player)
-                .create(LootContextParamSets.GIFT);
-        List<ItemStack> shown = new ArrayList<>();
-
-        if (tier() == 3) {
-            ItemStack exotic = ExoticWeapons.roll(server, level().getRandom());
-
-            if (!exotic.isEmpty()) {
-                give(player, exotic, shown);
-            }
-        }
-
-        List<ItemStack> rolled = new ArrayList<>(table.getRandomItems(params));
-        Collections.shuffle(rolled);
-
-        for (ItemStack stack : rolled.subList(0, Math.round(rolled.size() * share))) {
-            give(player, stack, shown);
-        }
-
-        return shown;
     }
 
     private static void merge(List<ItemStack> list, ItemStack stack) {
@@ -364,16 +378,107 @@ final class DungeonRun {
             return;
         }
 
-        float share = beaten.size() / (float) spawners.size();
-        int xp = Math.round(fullXp() * share);
-        reward(player, xp);
-        List<ItemStack> loot = giveLoot(server, player, share);
+        List<ItemStack> loot = new ArrayList<>();
+        String title = name;
+        int xp = 0;
 
-        Dungeons.showResult(player, new ClearPayload(name, doorLevel, Levels.get(player),
+        if (isDelve()) {
+            title = name + " - Floor " + floor;
+
+            for (int done = 1; done < floor; done++) {
+                xp += 40 + 10 * (done - 1) + 5 * (doorLevel - 1);
+                giveLoot(server, player, Math.min(3, baseTier() + (done - 1) / 2), 1.0F, loot);
+
+                if (done % 5 == 0) {
+                    giveExotic(server, player, loot);
+                }
+            }
+        } else {
+            float share = beaten.size() / (float) spawners.size();
+            xp = Math.round(fullXp() * share);
+            giveLoot(server, player, tier(), share, loot);
+        }
+
+        reward(player, xp);
+        Dungeons.showResult(player, new ClearPayload(title, doorLevel, Levels.get(player),
                 Levels.getXp(player), xp, true, loot));
+    }
+
+    private void giveExotic(MinecraftServer server, ServerPlayer player, List<ItemStack> shown) {
+        ItemStack exotic = ExoticWeapons.roll(server, level().getRandom());
+
+        if (!exotic.isEmpty()) {
+            give(player, exotic, shown);
+        }
+    }
+
+    private void giveLoot(MinecraftServer server, ServerPlayer player, int tier, float share, List<ItemStack> shown) {
+        LootTable table = server.reloadableRegistries().getLootTable(
+                ResourceKey.create(Registries.LOOT_TABLE, Dungeonry.id("dungeon/tier" + tier)));
+        LootParams params = new LootParams.Builder(level())
+                .withParameter(LootContextParams.ORIGIN, player.position())
+                .withParameter(LootContextParams.THIS_ENTITY, player)
+                .create(LootContextParamSets.GIFT);
+
+        List<ItemStack> rolled = new ArrayList<>(table.getRandomItems(params));
+        Collections.shuffle(rolled);
+
+        for (ItemStack stack : rolled.subList(0, Math.round(rolled.size() * share))) {
+            give(player, stack, shown);
+        }
     }
 
     private int fullXp() {
         return 50 + 25 * (doorLevel - 1);
+    }
+
+    private boolean isDelve() {
+        return !floors.isEmpty();
+    }
+
+    private void setDrop(List<BlockPos> bars) {
+        hole = bars;
+        dropY = bars.isEmpty() ? 0 : bars.getFirst().getY();
+    }
+
+    private void openDrop() {
+        if (hole.isEmpty()) {
+            return;
+        }
+
+        hole.forEach(pos -> level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+        hole = List.of();
+        level().players().forEach(player -> player.sendSystemMessage(Component.literal("The drop has opened")));
+    }
+
+    private void descend(MinecraftServer server) {
+        Identifier id = floors.get(floor % floors.size());
+        var pool = server.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL)
+                .get(ResourceKey.create(Registries.TEMPLATE_POOL, id));
+        DungeonGenerator.Layout layout = null;
+        BlockPos origin = null;
+
+        for (int attempt = 0; attempt < 20 && layout == null && pool.isPresent(); attempt++) {
+            origin = new BlockPos(floor * 512, 64, attempt * 512);
+            layout = DungeonGenerator.generate(level(), pool.get(), origin, id, DungeonGenerator.FLOOR, true);
+        }
+
+        if (layout != null) {
+            floor++;
+            spawners.clear();
+            beaten.clear();
+            lastPositions.clear();
+            spawn = layout.spawn();
+            rooms = layout.rooms();
+            setDrop(layout.hole());
+            setupSpawners(origin);
+        } else {
+            System.out.println("[Dungeonry] Couldn't build floor " + id);
+        }
+
+        for (ServerPlayer player : List.copyOf(level().players())) {
+            Dungeons.teleport(player, level(), spawn, player.getYRot());
+            player.resetFallDistance();
+        }
     }
 }

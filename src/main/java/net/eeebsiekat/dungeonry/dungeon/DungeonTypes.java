@@ -9,7 +9,7 @@ import com.google.gson.Gson;
 import net.fabricmc.loader.api.FabricLoader;
 
 public final class DungeonTypes {
-    public record Type(String id, String name, String structure) { }
+    public record Type(String id, String name, String structure, List<String> floors) { }
 
     private record Root(List<Type> dungeons) { }
 
@@ -18,7 +18,8 @@ public final class DungeonTypes {
               "dungeons": [
                 { "id": "test", "name": "Test Dungeon", "structure": "dungeonry:test_room" },
                 { "id": "cistern", "name": "Sunken Cistern", "structure": "dungeonry:cistern/start" },
-                { "id": "tavern", "name": "Tavern Cellar", "structure": "dungeonry:tavern/start" }
+                { "id": "tavern", "name": "Tavern Cellar", "structure": "dungeonry:tavern/start",
+                  "floors": ["dungeonry:tavern/start", "dungeonry:spider/start"] }
               ]
             }
             """;
