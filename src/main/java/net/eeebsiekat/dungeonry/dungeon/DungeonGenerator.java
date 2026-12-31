@@ -2,6 +2,7 @@ package net.eeebsiekat.dungeonry.dungeon;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
@@ -31,9 +32,10 @@ import net.eeebsiekat.dungeonry.Dungeonry;
 final class DungeonGenerator {
     private static final Identifier START = Dungeonry.id("start");
     private static final Identifier SEWER = Dungeonry.id("sewer");
-    private static final int DEPTH = 20;
+    private static final int[] DEPTH = {12, 20, 25};
+    private static final int[] MIN_SPAWNERS = {8, 30, 65};
+    private static final int[] MAX_SPAWNERS = {30, 65, 100};
     private static final int CHUNK_RADIUS = 9;
-    private static final int MAX_SPAWNERS = 100;
 
     record Room(BoundingBox box, boolean sewer) {}
 
@@ -44,7 +46,7 @@ final class DungeonGenerator {
         return start.withPath(path.substring(0, path.lastIndexOf('/') + 1) + name);
     }
 
-    static Layout generate(ServerLevel level, Holder<StructureTemplatePool> pool, BlockPos origin, Identifier start) {
+    static Layout generate(ServerLevel level, Holder<StructureTemplatePool> pool, BlockPos origin, Identifier start, int tier) {
         List<JigsawBlockEntity> jigsaws;
         List<JigsawBlockEntity> openDoors;
         List<BoundingBox> boxes;
@@ -52,7 +54,7 @@ final class DungeonGenerator {
         RoomRecorder.start(level);
 
         try {
-            if (!JigsawPlacement.generateJigsaw(level, pool, START, DEPTH, origin, true)) {
+            if (!JigsawPlacement.generateJigsaw(level, pool, START, DEPTH[tier], origin, true)) {
                 return null;
             }
 
@@ -96,10 +98,16 @@ final class DungeonGenerator {
             setBlock(level, jigsaw.getBlockPos(), jigsaw.getFinalState());
         }
 
-        int spawners = countSpawners(level, origin);
+        List<BlockPos> spawners = findSpawners(level, origin);
 
-        if (spawn == null || spawners == 0 || spawners > MAX_SPAWNERS) {
+        if (spawn == null || spawners.size() < MIN_SPAWNERS[tier]) {
             return null;
+        }
+
+        Collections.shuffle(spawners);
+
+        for (int i = MAX_SPAWNERS[tier]; i < spawners.size(); i++) {
+            level.setBlock(spawners.get(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
 
         return new Layout(spawn, rooms);
@@ -123,8 +131,8 @@ final class DungeonGenerator {
         return found;
     }
 
-    private static int countSpawners(ServerLevel level, BlockPos origin) {
-        int count = 0;
+    private static List<BlockPos> findSpawners(ServerLevel level, BlockPos origin) {
+        List<BlockPos> found = new ArrayList<>();
         int centerX = SectionPos.blockToSectionCoord(origin.getX());
         int centerZ = SectionPos.blockToSectionCoord(origin.getZ());
 
@@ -132,13 +140,13 @@ final class DungeonGenerator {
             for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; z++) {
                 for (BlockEntity entity : level.getChunk(centerX + x, centerZ + z).getBlockEntities().values()) {
                     if (entity instanceof TrialSpawnerBlockEntity) {
-                        count++;
+                        found.add(entity.getBlockPos());
                     }
                 }
             }
         }
 
-        return count;
+        return found;
     }
 
     private static boolean isOpen(ServerLevel level, BlockPos pos) {

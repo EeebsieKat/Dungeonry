@@ -33,6 +33,7 @@ public class ModLanguageProvider extends FabricLanguageProvider {
 
         //Utility
         translations.add("key.dungeonry.expand_map", "Expand Dungeon Map");
+        translations.add("key.dungeonry.world_map", "Toggle World Map");
         translations.add("key.category.dungeonry.main", "Dungeonry");
     }
 }

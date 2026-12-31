@@ -228,7 +228,7 @@ public final class Dungeons {
                     .setGameRule(GameRules.KEEP_INVENTORY, true));
 
             DungeonGenerator.Layout layout = pool.isPresent()
-                    ? DungeonGenerator.generate(run.asLevel(), pool.get(), ORIGIN, id)
+                    ? DungeonGenerator.generate(run.asLevel(), pool.get(), ORIGIN, id, doorLevel <= 5 ? 0 : doorLevel <= 11 ? 1 : 2)
                     : placeRoom(run.asLevel(), template.get());
 
             if (layout != null) {

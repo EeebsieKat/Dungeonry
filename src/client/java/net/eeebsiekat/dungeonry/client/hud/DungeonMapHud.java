@@ -16,11 +16,11 @@ public final class DungeonMapHud {
     public static void extract(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
 
-        if (map.rooms().isEmpty() || client.player == null) {
+        if (DungeonMapOverlay.enabled || map.rooms().isEmpty() || client.player == null) {
             return;
         }
 
-        int size = expanded ? 140 : 70;
+        int size = expanded ? 130 : 70;
         int left = graphics.guiWidth() - size - 4;
         int top = graphics.guiHeight() - size - 4;
         int centerX = left + size / 2;
@@ -68,7 +68,7 @@ public final class DungeonMapHud {
     }
 
     // Locator bar color!
-    private static int color(UUID id) {
+    static int color(UUID id) {
         int hash = id.hashCode();
         int red = hash >> 16 & 0xFF;
         int green = hash >> 8 & 0xFF;

@@ -3,6 +3,7 @@ package net.eeebsiekat.dungeonry.client;
 import java.util.List;
 
 import net.eeebsiekat.dungeonry.client.hud.DungeonMapHud;
+import net.eeebsiekat.dungeonry.client.hud.DungeonMapOverlay;
 import net.eeebsiekat.dungeonry.client.screen.ClearScreen;
 import net.eeebsiekat.dungeonry.client.screen.PauseButtons;
 import net.eeebsiekat.dungeonry.network.*;
@@ -43,6 +44,7 @@ public class DungeonryClient implements ClientModInitializer {
         registerNetworking();
         HudElementRegistry.addLast(Dungeonry.id("party"), PartyHud::extract);
         HudElementRegistry.addLast(Dungeonry.id("dungeon_map"), DungeonMapHud::extract);
+        DungeonMapOverlay.register();
         PauseButtons.register();
         ModKeys.register();
     }
