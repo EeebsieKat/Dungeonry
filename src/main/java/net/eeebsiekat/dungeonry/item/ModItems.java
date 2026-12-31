@@ -22,7 +22,7 @@ public final class ModItems {
 
     public static final Item WINTERHORN_SPEAR = register("winterhorn_spear", Item::new,
             new Item.Properties().spear(ToolMaterial.IRON,
-                    0.95F, 0.95F, 0.6F, 2.5F, 11.0F, 6.75F, 5.1F, 11.25F, 4.6F));
+                    0.4F, 1.35F, 0.2F, 2.5F, 11.0F, 6.75F, 5.1F, 11.25F, 4.6F));
 
     public static final Item PRACTICE_DUMMY = register("practice_dummy", PracticeDummyItem::new,
             new Item.Properties().stacksTo(16));

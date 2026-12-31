@@ -22,7 +22,7 @@ loom {
 	}
 
 	runConfigs.named("client") {
-		programArguments.addAll("--username=CringyGull", "--uuid=fd388b30-d00b-458a-aea1-74428db86e68")
+		programArguments.addAll("--username=EeebsieKat", "--uuid=da051349-cead-4393-a936-0dcecc256807")
 	}
 }
 

@@ -83,6 +83,10 @@ final class DungeonGenerator {
         }
 
         for (JigsawBlockEntity jigsaw : openDoors) {
+            if (!level.getBlockState(jigsaw.getBlockPos()).is(Blocks.JIGSAW)) {
+                continue;
+            }
+
             Identifier cap = piece(start, jigsaw.getName().equals(SEWER) ? "sewer_cap" : "cap");
             placeCap(level, level.getServer().getStructureTemplateManager().get(cap).orElseThrow(),
                     jigsaw.getBlockPos());
