@@ -42,6 +42,10 @@ final class DungeonRun {
     private static final int COUNTDOWN = 100;
     private static final int MAX_STAY = 6000;
 
+    private static final int KEEP_EMPTY = 72000; // 1 hour
+    int emptyTicks;
+    final Map<UUID, Vec3> lastPositions = new HashMap<>();
+
     private final Set<UUID> ready = new HashSet<>();
     private int stayLeft = MAX_STAY;
 
@@ -123,6 +127,7 @@ final class DungeonRun {
                     tag.put("normal_config", config);
                     tag.put("ominous_config", config.copy());
                     tag.putInt("required_player_range", 10);
+                    tag.putInt("target_cooldown_length", 1_728_000);
                     spawner.loadWithComponents(TagValueInput.create(
                             ProblemReporter.DISCARDING, level.registryAccess(), tag));
                     spawner.setChanged();
@@ -137,6 +142,8 @@ final class DungeonRun {
     }
 
     boolean tick(MinecraftServer server) {
+        emptyTicks = 0;
+
         if (server.getTickCount() % 5 == 0) {
             sendMap();
         }
@@ -192,7 +199,7 @@ final class DungeonRun {
 
     private void update(MinecraftServer server) {
         for (ServerPlayer player : List.copyOf(bar.getPlayers())) {
-            if (player.level() != level()) {
+            if (player.hasDisconnected() || player.level() != level()) {
                 bar.removePlayer(player);
             }
         }
@@ -241,22 +248,19 @@ final class DungeonRun {
         }
 
         cleared = true;
-        int xp = 50 + 25 * (doorLevel - 1);
 
         for (UUID id : members) {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
-            boolean wasDowned = downed.contains(id);
 
-            if (player == null || !wasDowned && player.level() != level()) {
+            if (player == null || downed.contains(id) || player.level() != level()) {
                 continue;
             }
 
-            int gained = wasDowned ? xp / 2 : xp;
-            reward(player, gained);
-            List<ItemStack> loot = wasDowned ? List.of() : giveLoot(server, player);
+            reward(player, fullXp());
+            List<ItemStack> loot = giveLoot(server, player, 1.0F);
 
             Dungeons.showResult(player, new ClearPayload(name, doorLevel, Levels.get(player),
-                    Levels.getXp(player), gained, wasDowned, loot));
+                    Levels.getXp(player), fullXp(), false, loot));
         }
 
         update(server);
@@ -264,7 +268,7 @@ final class DungeonRun {
 
     private static void reward(ServerPlayer player, int xp) {
         int gained = Levels.addXp(player, xp);
-        player.sendSystemMessage(Component.literal("Dungeon cleared! +" + xp + " XP"));
+        player.sendSystemMessage(Component.literal("Dungeon reward: +" + xp + " XP"));
 
         if (gained > 0) {
             player.sendSystemMessage(Component.literal(
@@ -272,7 +276,42 @@ final class DungeonRun {
         }
     }
 
-    private List<ItemStack> giveLoot(MinecraftServer server, ServerPlayer player) {
+    private void give(ServerPlayer player, ItemStack stack, List<ItemStack> shown) {
+        merge(shown, stack);
+
+        if (!player.getInventory().add(stack)) {
+            player.spawnAtLocation((ServerLevel) player.level(), stack);
+        }
+    }
+
+    void close() {
+        bar.removeAllPlayers();
+
+        if (!cleared) {
+            String message = wiped() ? "The party was wiped out. The dungeon has closed"
+                    : "Your unfinished dungeon has closed";
+
+            for (UUID id : members) {
+                ServerPlayer player = level().getServer().getPlayerList().getPlayer(id);
+
+                if (player != null) {
+                    player.sendSystemMessage(Component.literal(message));
+                }
+            }
+        }
+
+        ServerLevel doorLevelWorld = level().getServer().getLevel(door.dimension());
+
+        if (doorLevelWorld != null
+                && doorLevelWorld.getBlockEntity(door.pos()) instanceof DungeonDoorBlockEntity entity) {
+            long minutes = 4L * tier() * (cleared ? 1 : 2);
+            entity.lock(minutes * 60 * 20);
+        }
+
+        handle.delete();
+    }
+
+    private List<ItemStack> giveLoot(MinecraftServer server, ServerPlayer player, float share) {
         LootTable table = server.reloadableRegistries().getLootTable(
                 ResourceKey.create(Registries.LOOT_TABLE, Dungeonry.id("dungeon/tier" + tier())));
         LootParams params = new LootParams.Builder(level())
@@ -289,19 +328,14 @@ final class DungeonRun {
             }
         }
 
-        for (ItemStack stack : table.getRandomItems(params)) {
+        List<ItemStack> rolled = new ArrayList<>(table.getRandomItems(params));
+        Collections.shuffle(rolled);
+
+        for (ItemStack stack : rolled.subList(0, Math.round(rolled.size() * share))) {
             give(player, stack, shown);
         }
 
         return shown;
-    }
-
-    private void give(ServerPlayer player, ItemStack stack, List<ItemStack> shown) {
-        merge(shown, stack);
-
-        if (!player.getInventory().add(stack)) {
-            player.spawnAtLocation(level(), stack);
-        }
     }
 
     private static void merge(List<ItemStack> list, ItemStack stack) {
@@ -315,27 +349,31 @@ final class DungeonRun {
         list.add(stack.copy());
     }
 
-    void close() {
+    boolean wiped() {
+        return !members.isEmpty() && downed.containsAll(members);
+    }
+
+    boolean waitEmpty() {
         bar.removeAllPlayers();
+        emptyTicks++;
+        return cleared || wiped() || emptyTicks >= KEEP_EMPTY;
+    }
 
-        if (!cleared && !downed.isEmpty()) {
-            for (UUID id : members) {
-                ServerPlayer player = level().getServer().getPlayerList().getPlayer(id);
-
-                if (player != null) {
-                    player.sendSystemMessage(Component.literal("The party was wiped out. The dungeon has closed"));
-                }
-            }
+    void payDowned(MinecraftServer server, ServerPlayer player) {
+        if (cleared || spawners.isEmpty()) {
+            return;
         }
 
-        ServerLevel doorLevelWorld = level().getServer().getLevel(door.dimension());
+        float share = beaten.size() / (float) spawners.size();
+        int xp = Math.round(fullXp() * share);
+        reward(player, xp);
+        List<ItemStack> loot = giveLoot(server, player, share);
 
-        if (doorLevelWorld != null
-                && doorLevelWorld.getBlockEntity(door.pos()) instanceof DungeonDoorBlockEntity entity) {
-            long minutes = 4L * tier() * (cleared ? 1 : 2);
-            entity.lock(minutes * 60 * 20);
-        }
+        Dungeons.showResult(player, new ClearPayload(name, doorLevel, Levels.get(player),
+                Levels.getXp(player), xp, true, loot));
+    }
 
-        handle.delete();
+    private int fullXp() {
+        return 50 + 25 * (doorLevel - 1);
     }
 }

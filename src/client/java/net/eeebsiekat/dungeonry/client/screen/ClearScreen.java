@@ -76,7 +76,8 @@ public class ClearScreen extends Screen {
 
         super.extractRenderState(graphics);
 
-        centered(graphics, "CLEARED", middle, top + 8, 0xFF55FF55);
+        centered(graphics, result.downed() ? "YOU WENT DOWN" : "CLEARED", middle, top + 8,
+                result.downed() ? 0xFFFF5555 : 0xFF55FF55);
 
         int titleWidth = font.width(result.dungeon()) + 4 + CARD;
         int titleLeft = middle - titleWidth / 2;
@@ -91,7 +92,7 @@ public class ClearScreen extends Screen {
         centered(graphics, "LOOT:", middle, top + 80, 0xFFFFFF55);
 
         if (result.loot().isEmpty()) {
-            centered(graphics, result.downed() ? "None, you went down" : "None", middle, top + 96, 0xFFAAAAAA);
+            centered(graphics, result.downed() ? "None bozo you died" : "None", middle, top + 96, 0xFFAAAAAA);
             return;
         }
 

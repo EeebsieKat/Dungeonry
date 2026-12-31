@@ -1,0 +1,9 @@
+{
+  "fallback": "dungeonry:spider/caps",
+  "elements": [
+    { "weight": 5, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:spider/hall", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 5, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:spider/corner", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:spider/web_nest", "processors": "minecraft:empty", "projection": "rigid" } },
+    { "weight": 4, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:spider/egg_chamber", "processors": "minecraft:empty", "projection": "rigid" } }
+  ]
+}

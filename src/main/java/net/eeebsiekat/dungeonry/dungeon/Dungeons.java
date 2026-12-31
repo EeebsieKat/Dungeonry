@@ -68,6 +68,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 public final class Dungeons {
     private static final int MAX_ACTIVE = 3;
     private static final int MAX_ATTEMPTS = 20;
+    private static final int MAX_KEPT = 10;
     private static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
     private static final Set<ServerPlayer> DOWNED = new HashSet<>();
 
@@ -94,7 +95,11 @@ public final class Dungeons {
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (handler.player.hasAttached(RETURN)) {
-                sendBack(handler.player);
+                DungeonRun run = find((ServerLevel) handler.player.level());
+
+                if (run == null || run.downed.contains(handler.player.getUUID())) {
+                    sendBack(handler.player);
+                }
             }
         });
 
@@ -159,6 +164,12 @@ public final class Dungeons {
             target = server.overworld();
         }
 
+        DungeonRun run = find((ServerLevel) player.level());
+
+        if (run != null) {
+            run.lastPositions.put(player.getUUID(), player.position());
+        }
+
         player.removeAttached(RETURN);
         player.teleport(new TeleportTransition(target, point.pos(), Vec3.ZERO,
                 point.yaw(), point.pitch(), TeleportTransition.DO_NOTHING));
@@ -169,9 +180,14 @@ public final class Dungeons {
     private static void tick(MinecraftServer server) {
         for (ServerPlayer player : DOWNED) {
             if (!player.hasDisconnected() && player.hasAttached(RETURN)) {
+                DungeonRun run = find((ServerLevel) player.level());
                 sendBack(player);
                 player.resetFallDistance();
                 player.sendSystemMessage(Component.literal("You went down and were pulled out"));
+
+                if (run != null) {
+                    run.payDowned(server, player);
+                }
             }
         }
 
@@ -179,6 +195,10 @@ public final class Dungeons {
 
         RUNS.removeIf(run -> {
             if (run.level().players().isEmpty()) {
+                if (!run.waitEmpty()) {
+                    return false;
+                }
+
                 run.close();
                 return true;
             }
@@ -215,8 +235,20 @@ public final class Dungeons {
                 .get(ResourceKey.create(Registries.TEMPLATE_POOL, id));
         Optional<StructureTemplate> template = server.getStructureTemplateManager().get(id);
 
-        if (RUNS.size() >= MAX_ACTIVE || pool.isEmpty() && template.isEmpty()) {
+        long occupied = RUNS.stream().filter(run -> !run.level().players().isEmpty()).count();
+
+        if (occupied >= MAX_ACTIVE || pool.isEmpty() && template.isEmpty()) {
             return null;
+        }
+
+        if (RUNS.size() >= MAX_KEPT) {
+            RUNS.stream()
+                    .filter(run -> run.level().players().isEmpty())
+                    .max(Comparator.comparingInt(run -> run.emptyTicks))
+                    .ifPresent(run -> {
+                        run.close();
+                        RUNS.remove(run);
+                    });
         }
 
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -347,5 +379,34 @@ public final class Dungeons {
 
     private static DungeonRun find(ServerLevel level) {
         return RUNS.stream().filter(run -> run.level() == level).findFirst().orElse(null);
+    }
+
+    private static DungeonRun findByDoor(GlobalPos door) {
+        return RUNS.stream().filter(run -> run.door.equals(door)).findFirst().orElse(null);
+    }
+
+    public static boolean canReturn(ServerPlayer player, GlobalPos door) {
+        DungeonRun run = findByDoor(door);
+        return run != null && run.members.contains(player.getUUID()) && !run.downed.contains(player.getUUID());
+    }
+
+    public static void rejoin(ServerPlayer player, GlobalPos door, Vec3 returnPos, float returnYaw) {
+        DungeonRun run = findByDoor(door);
+        player.setAttached(RETURN, new ReturnPoint(player.level().dimension(), returnPos, returnYaw, 0,
+                player.gameMode.getGameModeForPlayer()));
+        teleport(player, run.level(), run.lastPositions.getOrDefault(player.getUUID(), run.spawn), player.getYRot());
+        player.setGameMode(GameType.ADVENTURE);
+    }
+
+    public static boolean abandon(GlobalPos door) {
+        DungeonRun run = findByDoor(door);
+
+        if (run == null || !run.level().players().isEmpty()) {
+            return false;
+        }
+
+        run.close();
+        RUNS.remove(run);
+        return true;
     }
 }

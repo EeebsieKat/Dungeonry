@@ -67,17 +67,23 @@ public class DungeonDoorBlockEntity extends BlockEntity {
             return;
         }
 
+        GlobalPos here = GlobalPos.of(level.dimension(), worldPosition);
+        boolean returning = Dungeons.canReturn(player, here);
+
         if (type == null) {
             say(player, "This door leads nowhere");
-        } else if (Levels.get(player) < requiredLevel) {
+        } else if (returning && player.isShiftKeyDown() && Dungeons.abandon(here)) {
+            say(player, "Run abandoned");
+        } else if (!returning && Levels.get(player) < requiredLevel) {
             say(player, "You need a " + Levels.cardName(requiredLevel) + " card");
-        } else if (isLocked() && !useKey(player)) {
+        } else if (!returning && isLocked() && !useKey(player)) {
             say(player, lockMessage());
         } else {
             openTicks = OPEN_TICKS;
             setOpen(true);
             level.playSound(null, worldPosition, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.6F);
-            say(player, type.name() + " is open");
+            say(player, returning ? "Your run is waiting. Sneak and right-click to abandon it"
+                    : type.name() + " is open");
         }
     }
 
@@ -113,10 +119,15 @@ public class DungeonDoorBlockEntity extends BlockEntity {
             if (now != busy) {
                 busy = now;
                 sync();
+
+                if (now && open) {
+                    setOpen(false);
+                    return;
+                }
             }
         }
 
-        if (open && isLocked()) {
+        if (open && world.getGameTime() < lockedUntil) {
             setOpen(false);
             return;
         }
@@ -142,13 +153,19 @@ public class DungeonDoorBlockEntity extends BlockEntity {
     }
 
     private void enter(ServerPlayer player, Direction facing) {
-        if (isLocked() || Dungeons.isDoorBusy(GlobalPos.of(level.dimension(), worldPosition))) {
+        GlobalPos here = GlobalPos.of(level.dimension(), worldPosition);
+        Vec3 front = Vec3.atBottomCenterOf(worldPosition.relative(facing, 2));
+
+        if (Dungeons.canReturn(player, here)) {
+            Dungeons.rejoin(player, here, front, facing.toYRot());
             return;
         }
 
-        Vec3 front = Vec3.atBottomCenterOf(worldPosition.relative(facing, 2));
-        String refusal = DungeonLobby.join(player, GlobalPos.of(level.dimension(), worldPosition),
-                dungeon, requiredLevel);
+        if (isLocked() || Dungeons.isDoorBusy(here)) {
+            return;
+        }
+
+        String refusal = DungeonLobby.join(player, here, dungeon, requiredLevel);
 
         Dungeons.teleport(player, player.level(), front, facing.toYRot());
 
