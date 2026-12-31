@@ -22,21 +22,12 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 public class ClearScreen extends Screen {
     private static final int PANEL_WIDTH = 200;
     private static final int PANEL_HEIGHT = 220;
-    private static final int BAR_WIDTH = 120;
-    private static final int BAR_HEIGHT = 10;
-    private static final int CARD = 16;
+    private static final int CARD = LevelBar.CARD;
 
     private static final int ROWS = 5;
     private int scroll;
 
     private static final Identifier BACKGROUND = Dungeonry.id("textures/gui/clear/background.png");
-    private static final Identifier BAR_EMPTY = Dungeonry.id("textures/gui/clear/bar_empty.png");
-    private static final Identifier BAR_FULL = Dungeonry.id("textures/gui/clear/bar_full.png");
-
-    private static final String[] CARDS = {
-            "joker", "ace", "2", "3", "4", "5", "6", "7", "8", "9", "10",
-            "jack", "queen", "king", "knight", "warrior", "wizard"
-    };
 
     private final ClearPayload result;
 
@@ -77,8 +68,8 @@ public class ClearScreen extends Screen {
         int left = middle - PANEL_WIDTH / 2;
         int top = panelTop();
 
-        if (exists(BACKGROUND)) {
-            image(graphics, BACKGROUND, left, top, PANEL_WIDTH, PANEL_WIDTH, PANEL_HEIGHT);
+        if (LevelBar.exists(BACKGROUND)) {
+            LevelBar.image(graphics, BACKGROUND, left, top, PANEL_WIDTH, PANEL_WIDTH, PANEL_HEIGHT);
         } else {
             graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xC0000000);
         }
@@ -90,33 +81,11 @@ public class ClearScreen extends Screen {
         int titleWidth = font.width(result.dungeon()) + 4 + CARD;
         int titleLeft = middle - titleWidth / 2;
         graphics.text(font, result.dungeon(), titleLeft, top + 24, 0xFFFFFFFF, true);
-        card(graphics, result.doorLevel(), titleLeft + titleWidth - CARD, top + 20);
+        LevelBar.card(graphics, result.doorLevel(), titleLeft + titleWidth - CARD, top + 20);
 
-        boolean max = result.level() >= Levels.MAX;
-        float progress = max ? 1.0F : result.xp() / (float) Levels.xpToNext(result.level());
-        int barLeft = middle - BAR_WIDTH / 2;
-        int barTop = top + 48;
-        int filled = (int) (BAR_WIDTH * progress);
+        LevelBar.draw(graphics, result.level(), result.xp(), middle, top + 48);
 
-        if (exists(BAR_EMPTY)) {
-            image(graphics, BAR_EMPTY, barLeft, barTop, BAR_WIDTH, BAR_WIDTH, BAR_HEIGHT);
-        } else {
-            graphics.fill(barLeft, barTop, barLeft + BAR_WIDTH, barTop + BAR_HEIGHT, 0xFF404040);
-        }
-
-        if (exists(BAR_FULL)) {
-            image(graphics, BAR_FULL, barLeft, barTop, filled, BAR_WIDTH, BAR_HEIGHT);
-        } else {
-            graphics.fill(barLeft, barTop, barLeft + filled, barTop + BAR_HEIGHT, 0xFFFFAA00);
-        }
-
-        card(graphics, result.level(), barLeft - CARD - 6, barTop - 3);
-
-        if (!max) {
-            card(graphics, result.level() + 1, barLeft + BAR_WIDTH + 6, barTop - 3);
-        }
-
-        String percent = max ? "MAX" : (int) (progress * 100) + "%";
+        String percent = result.level() >= Levels.MAX ? "MAX" : (int) (LevelBar.progress(result.level(), result.xp()) * 100) + "%";
         centered(graphics, percent + " (+ " + result.gained() + " xp)", middle, top + 64, 0xFFFFFFFF);
 
         centered(graphics, "LOOT:", middle, top + 80, 0xFFFFFF55);
@@ -168,21 +137,6 @@ public class ClearScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, result.loot().size() - ROWS));
         return true;
-    }
-
-    private boolean exists(Identifier texture) {
-        return minecraft.getResourceManager().getResource(texture).isPresent();
-    }
-
-    private void image(GuiGraphicsExtractor graphics, Identifier texture, int x, int y,
-                       int width, int textureWidth, int textureHeight) {
-        graphics.blit(GuiPipeline.TEXTURED, texture, x, y, 0, 0, width, textureHeight,
-                textureWidth, textureHeight);
-    }
-
-    private void card(GuiGraphicsExtractor graphics, int level, int x, int y) {
-        String card = CARDS[Math.clamp(level, Levels.MIN, Levels.MAX) - 1];
-        image(graphics, Dungeonry.id("textures/font/cards/" + card + ".png"), x, y, CARD, CARD, CARD);
     }
 
     private void centered(GuiGraphicsExtractor graphics, String text, int x, int y, int color) {

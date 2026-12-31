@@ -22,6 +22,7 @@ import net.eeebsiekat.dungeonry.level.Levels;
 import net.eeebsiekat.dungeonry.network.BoardActionPayload;
 import net.eeebsiekat.dungeonry.network.BoardPayload;
 import net.eeebsiekat.dungeonry.party.Party;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -45,10 +46,14 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.world.level.gamerules.GameRule;
 
 public final class Bounties {
     private static final double SHARE_RANGE = 48.0;
     private static final int OFFER_COUNT = 3;
+
+    public static final GameRule<Boolean> ADVENTURE_ONLY = GameRuleBuilder.forBoolean(false)
+            .buildAndRegister(Dungeonry.id("only_adventure_mode_quests"));
 
     public record Active(String id, int progress, int xp, long deadline) {
         static final Codec<Active> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -132,8 +137,11 @@ public final class Bounties {
         int level = Levels.get(player);
         List<Bounty> list = new ArrayList<>();
 
+        boolean adventureOnly = player.level().getGameRules().get(ADVENTURE_ONLY);
+
         for (Bounty bounty : BountyConfig.all()) {
-            if (level >= bounty.minLevel() && level <= bounty.maxLevel()) {
+            if (level >= bounty.minLevel() && level <= bounty.maxLevel()
+                    && (!adventureOnly || bounty.worksInAdventure())) {
                 list.add(bounty);
             }
         }

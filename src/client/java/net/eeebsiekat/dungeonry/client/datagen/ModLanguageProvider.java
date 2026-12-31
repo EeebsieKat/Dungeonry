@@ -34,6 +34,9 @@ public class ModLanguageProvider extends FabricLanguageProvider {
         //Utility
         translations.add("key.dungeonry.expand_map", "Expand Dungeon Map");
         translations.add("key.dungeonry.world_map", "Toggle World Map");
+        translations.add("key.dungeonry.level_screen", "View Level Progress");
         translations.add("key.category.dungeonry.main", "Dungeonry");
+
+        translations.add("gamerule.dungeonry.only_adventure_mode_quests", "Only Adventure Mode Quests");
     }
 }

@@ -6,9 +6,12 @@
   "block.dungeonry.ships_wheel_chandelier": "Ship's Wheel Chandelier",
   "enchantment.dungeonry.skyward": "Skyward",
   "entity.dungeonry.practice_dummy": "Practice Dummy",
+  "gamerule.dungeonry.only_adventure_mode_quests": "Only Adventure Mode Quests",
   "item.dungeonry.dungeon_key": "Dungeon Key",
   "item.dungeonry.practice_dummy": "Practice Dummy",
   "item.dungeonry.winterhorn_spear": "Winterhorn Spear",
   "key.category.dungeonry.main": "Dungeonry",
-  "key.dungeonry.expand_map": "Expand Dungeon Map"
+  "key.dungeonry.expand_map": "Expand Dungeon Map",
+  "key.dungeonry.level_screen": "View Level Progress",
+  "key.dungeonry.world_map": "Toggle World Map"
 }

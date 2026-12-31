@@ -43,7 +43,7 @@ public final class Levels {
             builder -> builder
                     .persistent(Codec.INT)
                     .copyOnDeath()
-                    .syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+                    .syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
 
     public static final AttachmentType<Integer> XP = AttachmentRegistry.<Integer>create(
             Identifier.fromNamespaceAndPath(Dungeonry.MOD_ID, "xp"),
