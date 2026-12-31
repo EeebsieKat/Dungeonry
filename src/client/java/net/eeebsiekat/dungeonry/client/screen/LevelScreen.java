@@ -32,7 +32,7 @@ public class LevelScreen extends Screen {
         int left = middle - PANEL_WIDTH / 2;
         int top = height / 2 - PANEL_HEIGHT / 2;
 
-        graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xC0000000);
+        // graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xC0000000);
         super.extractRenderState(graphics);
 
         int level = Levels.get(minecraft.player);

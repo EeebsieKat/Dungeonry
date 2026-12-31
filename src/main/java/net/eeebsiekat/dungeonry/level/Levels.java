@@ -49,7 +49,8 @@ public final class Levels {
             Identifier.fromNamespaceAndPath(Dungeonry.MOD_ID, "xp"),
             builder -> builder
                     .persistent(Codec.INT)
-                    .copyOnDeath());
+                    .copyOnDeath()
+                    .syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
 
     public static int getXp(Entity entity) {
         return entity.getAttachedOrElse(XP, 0);

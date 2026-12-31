@@ -12,6 +12,7 @@ public final class ModCreativeModeTabs {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(entries -> {
             entries.accept(ModItems.WINTERHORN_SPEAR);
             entries.accept(ModItems.PRACTICE_DUMMY);
+            entries.accept(ModItems.SWORDBOARD);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             entries.accept(ModItems.BOUNTY_BOARD);

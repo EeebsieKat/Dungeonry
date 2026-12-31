@@ -1,1 +1,6 @@
-{ "model": { "type": "minecraft:model", "model": "dungeonry:item/dungeon_key" } }
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "dungeonry:item/dungeon_key"
+  }
+}

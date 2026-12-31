@@ -25,7 +25,7 @@ import net.eeebsiekat.dungeonry.network.MapPayload;
 public final class DungeonMapOverlay {
     private static final int RADIUS = 64;
     private static final double SCALE = 0.125;
-    private static final double HEIGHT = 0.4;
+    private static final double HEIGHT = 0.1;
     private static final double FADE_START = 16;
     private static final double FADE_END = 40;
     private static final int PIECE = 4;
