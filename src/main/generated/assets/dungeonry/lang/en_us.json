@@ -1,9 +1,13 @@
 {
   "block.dungeonry.bounty_board": "Bounty Board",
+  "block.dungeonry.deco_pot": "Decorative Pot",
   "block.dungeonry.dungeon_door": "Dungeon Door",
+  "block.dungeonry.dungeon_lantern": "Dungeon Lantern",
+  "block.dungeonry.dungeon_soul_lantern": "Dungeon Soul Lantern",
   "block.dungeonry.lantern_chandelier": "Lantern Chandelier",
   "block.dungeonry.ships_wheel": "Ship's Wheel",
   "block.dungeonry.ships_wheel_chandelier": "Ship's Wheel Chandelier",
+  "block.dungeonry.weapon_rack": "Weapon Rack",
   "enchantment.dungeonry.skyward": "Skyward",
   "entity.dungeonry.practice_dummy": "Practice Dummy",
   "gamerule.dungeonry.only_adventure_mode_quests": "Only Adventure Mode Quests",

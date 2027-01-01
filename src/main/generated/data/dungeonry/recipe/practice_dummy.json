@@ -1,12 +1,14 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
+    "#": "minecraft:stick",
     "F": "#minecraft:wooden_fences",
-    "H": "minecraft:hay_block"
+    "W": "#minecraft:planks"
   },
   "pattern": [
-    "H",
-    "F"
+    " W ",
+    "#W#",
+    " F "
   ],
   "result": {
     "id": "dungeonry:practice_dummy"

@@ -9,6 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -26,6 +27,13 @@ public final class ModBlocks {
                     .noOcclusion()
                     .noLootTable());
 
+    public static final Block WEAPON_RACK = register("weapon_rack", WeaponRackBlock::new,
+            BlockBehaviour.Properties.of()
+                    .strength(2.0F)
+                    .sound(BlockSoundSets.WOOD)
+                    .noOcclusion());
+
+    //Deco
     public static final Block SHIPS_WHEEL = register("ships_wheel", ShipsWheelBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(2.0F)
@@ -55,6 +63,28 @@ public final class ModBlocks {
                     .sound(BlockSoundSets.LANTERN)
                     .lightLevel(state -> state.getValue(ChandelierBlock.LIT) ? 15 : 0)
                     .noOcclusion());
+
+    public static final Block DECO_POT = register("deco_pot", DecoPotBlock::new,
+            BlockBehaviour.Properties.of()
+                    .strength(0.5F)
+                    .sound(BlockSoundSets.DECORATED_POT)
+                    .noOcclusion());
+
+    public static final Block DUNGEON_LANTERN = register("dungeon_lantern", LanternBlock::new,
+            BlockBehaviour.Properties.of()
+                    .strength(1.0F)
+                    .sound(BlockSoundSets.LANTERN)
+                    .lightLevel(state -> 15)
+                    .noOcclusion()
+                    .noCollision());
+
+    public static final Block DUNGEON_SOUL_LANTERN = register("dungeon_soul_lantern", LanternBlock::new,
+            BlockBehaviour.Properties.of()
+                    .strength(1.0F)
+                    .sound(BlockSoundSets.LANTERN)
+                    .lightLevel(state -> 10)
+                    .noOcclusion()
+                    .noCollision());
 
     private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Dungeonry.id(name));

@@ -10,13 +10,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,6 +28,7 @@ import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
 import net.eeebsiekat.dungeonry.Dungeonry;
@@ -36,6 +40,12 @@ final class DungeonGenerator {
     private static final int[] MIN_SPAWNERS = {8, 30, 65};
     private static final int[] MAX_SPAWNERS = {30, 65, 100};
     private static final int CHUNK_RADIUS = 9;
+
+    private static final String[] SHERDS = {
+            "angler", "archer", "arms_up", "blade", "brewer", "burn", "danger", "explorer",
+            "friend", "heart", "heartbreak", "howl", "miner", "mourner", "plenty", "prize",
+            "sheaf", "shelter", "skull", "snort", "flow", "guster", "scrape"
+    };
 
     record Room(BoundingBox box, boolean sewer) {}
 
@@ -128,6 +138,8 @@ final class DungeonGenerator {
             level.setBlock(spawners.get(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
 
+        randomizePots(level, origin);
+
         return new Layout(spawn, rooms, hole);
     }
 
@@ -176,8 +188,7 @@ final class DungeonGenerator {
 
         BlockState outside = level.getBlockState(pos.relative(front));
 
-        return !outside.is(Blocks.JIGSAW)
-                || outside.getValue(JigsawBlock.ORIENTATION).front() != front.getOpposite();
+        return !outside.is(Blocks.JIGSAW) || outside.getValue(JigsawBlock.ORIENTATION).front() != front.getOpposite();
     }
 
     private static void placeCap(ServerLevel level, StructureTemplate cap, BlockPos door) {
@@ -248,6 +259,40 @@ final class DungeonGenerator {
         }
 
         return null;
+    }
+
+    private static void randomizePots(ServerLevel level, BlockPos origin) {
+        int centerX = SectionPos.blockToSectionCoord(origin.getX());
+        int centerZ = SectionPos.blockToSectionCoord(origin.getZ());
+
+        for (int x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; x++) {
+            for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; z++) {
+                for (BlockEntity entity : level.getChunk(centerX + x, centerZ + z).getBlockEntities().values()) {
+                    if (entity instanceof DecoratedPotBlockEntity pot) {
+                        randomize(level, pot);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void randomize(ServerLevel level, DecoratedPotBlockEntity pot) {
+        CompoundTag sherds = new CompoundTag();
+
+        for (String face : new String[]{"back", "left", "right", "front"}) {
+            String item = level.getRandom().nextBoolean() ? "minecraft:brick"
+                    : "minecraft:" + SHERDS[level.getRandom().nextInt(SHERDS.length)] + "_pottery_sherd";
+
+            CompoundTag stack = new CompoundTag();
+            stack.putString("id", item);
+            stack.putInt("count", 1);
+            sherds.put(face, stack);
+        }
+
+        CompoundTag tag = new CompoundTag();
+        tag.put("sherds", sherds);
+        pot.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        pot.setChanged();
     }
 
     private static void setBlock(ServerLevel level, BlockPos pos, String id) {

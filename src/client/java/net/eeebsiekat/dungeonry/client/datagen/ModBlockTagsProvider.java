@@ -19,6 +19,7 @@ public class ModBlockTagsProvider extends FabricTagsProvider.BlockTagsProvider {
     @Override
     protected void addTags(HolderLookup.Provider registries) {
         builder(BlockTags.MINEABLE_WITH_AXE)
-                .add(BuiltInRegistries.BLOCK.getResourceKey(ModBlocks.BOUNTY_BOARD).orElseThrow());
+                .add(BuiltInRegistries.BLOCK.getResourceKey(ModBlocks.BOUNTY_BOARD).orElseThrow())
+                .add(BuiltInRegistries.BLOCK.getResourceKey(ModBlocks.WEAPON_RACK).orElseThrow());
     }
 }

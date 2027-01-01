@@ -1,2 +1,5 @@
 // 26.4.1	-999999999-01-01T00:00:00	Dungeonry/Block Loot Tables
 7f322c07d4ddfb6fc4cfeb7901a4d458edae965c data/dungeonry/loot_table/blocks/bounty_board.json
+9a49b3640b8dc63208024b9b5840a3339a491aa2 data/dungeonry/loot_table/blocks/dungeon_lantern.json
+23e7de639378d44184391ebec43737ab7efc26f0 data/dungeonry/loot_table/blocks/dungeon_soul_lantern.json
+2af7081db58d2c20977b48aa3b53604f3cc08ca3 data/dungeonry/loot_table/blocks/weapon_rack.json

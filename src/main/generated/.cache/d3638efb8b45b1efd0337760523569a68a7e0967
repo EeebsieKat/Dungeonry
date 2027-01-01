@@ -1,7 +1,9 @@
 // 26.4.1	-999999999-01-01T00:00:00	Dungeonry/Dungeonry Recipes
 e2463437c340c57db7e535922946ee2fe3e7ee92 data/dungeonry/advancement/recipes/combat/winterhorn_spear.json
 769b4e2c65a4a88ccf4b833a76dbfbdef7685d7f data/dungeonry/advancement/recipes/decorations/bounty_board.json
+7a693a12ccfbc9d29e8b788701bcf79de098f748 data/dungeonry/advancement/recipes/decorations/weapon_rack.json
 e315e6afdfda0be5ec5af8305bddad652eb8e1be data/dungeonry/advancement/recipes/misc/practice_dummy.json
-6e4402e2f873664a8e76f906d4917f138cb5ef00 data/dungeonry/recipe/bounty_board.json
-754fe654624bba457bbbddd8438444f994b37b62 data/dungeonry/recipe/practice_dummy.json
-3c473e92193dbc6e99f06ea0f0b827855cd53a87 data/dungeonry/recipe/winterhorn_spear.json
+8f48abbae3e5eef70ccff9bfd1a12ffe6a5036e8 data/dungeonry/recipe/bounty_board.json
+450a6db2a40948fe1a9a0d161b6890f352fa0fb1 data/dungeonry/recipe/practice_dummy.json
+0fc7aac8cac7365a9c964bd263fd905eb05c31f5 data/dungeonry/recipe/weapon_rack.json
+65c09157f04bab12c713958ef0ab9aa11c959c07 data/dungeonry/recipe/winterhorn_spear.json

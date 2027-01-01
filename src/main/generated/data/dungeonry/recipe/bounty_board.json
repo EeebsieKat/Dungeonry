@@ -1,13 +1,14 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "N": "minecraft:paper",
-    "P": "#minecraft:planks"
+    "B": "minecraft:brick",
+    "P": "minecraft:paper",
+    "W": "#minecraft:planks"
   },
   "pattern": [
-    "PPP",
-    "PNP",
-    "PPP"
+    "BBB",
+    "WWW",
+    "WPW"
   ],
   "result": {
     "id": "dungeonry:bounty_board"

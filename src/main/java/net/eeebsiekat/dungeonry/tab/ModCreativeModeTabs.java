@@ -16,11 +16,15 @@ public final class ModCreativeModeTabs {
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             entries.accept(ModItems.BOUNTY_BOARD);
+            entries.accept(ModItems.WEAPON_RACK);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(entries -> {
             entries.accept(ModItems.SHIPS_WHEEL);
             entries.accept(ModItems.SHIPS_WHEEL_CHANDELIER);
             entries.accept(ModItems.LANTERN_CHANDELIER);
+            entries.accept(ModItems.DECO_POT);
+            entries.accept(ModItems.DUNGEON_LANTERN);
+            entries.accept(ModItems.DUNGEON_SOUL_LANTERN);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(ModItems.DUNGEON_KEY);

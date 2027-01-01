@@ -3,10 +3,11 @@
   "category": "equipment",
   "key": {
     "#": "minecraft:stick",
-    "H": "minecraft:goat_horn"
+    "H": "minecraft:goat_horn",
+    "I": "minecraft:iron_ingot"
   },
   "pattern": [
-    "  H",
+    " IH",
     " # ",
     "#  "
   ],

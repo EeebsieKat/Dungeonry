@@ -1,5 +1,5 @@
 {
-  "fallback": "dungeonry:spider/caps",
+  "fallback": "minecraft:empty",
   "elements": [
     { "weight": 5, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:spider/hall", "processors": "minecraft:empty", "projection": "rigid" } },
     { "weight": 5, "element": { "element_type": "minecraft:single_pool_element", "location": "dungeonry:spider/corner", "processors": "minecraft:empty", "projection": "rigid" } },

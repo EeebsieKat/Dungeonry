@@ -17,5 +17,8 @@ public class ModBlockLootTableProvider extends FabricBlockLootSubProvider {
     @Override
     public void generate() {
         dropSelf(ModBlocks.BOUNTY_BOARD);
+        dropSelf(ModBlocks.WEAPON_RACK);
+        dropSelf(ModBlocks.DUNGEON_LANTERN);
+        dropSelf(ModBlocks.DUNGEON_SOUL_LANTERN);
     }
 }

@@ -20,6 +20,10 @@ public final class ModItems {
             properties -> new BlockItem(ModBlocks.BOUNTY_BOARD, properties),
             new Item.Properties().useBlockDescriptionPrefix());
 
+    public static final Item WEAPON_RACK = register("weapon_rack",
+            properties -> new BlockItem(ModBlocks.WEAPON_RACK, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
     public static final Item WINTERHORN_SPEAR = register("winterhorn_spear", Item::new,
             new Item.Properties().spear(ToolMaterial.IRON,
                     0.4F, 1.35F, 0.2F, 2.5F, 11.0F,
@@ -31,6 +35,7 @@ public final class ModItems {
     public static final Item PRACTICE_DUMMY = register("practice_dummy", PracticeDummyItem::new,
             new Item.Properties().stacksTo(16));
 
+    //Deco
     public static final Item SHIPS_WHEEL = register("ships_wheel",
             properties -> new BlockItem(ModBlocks.SHIPS_WHEEL, properties),
             new Item.Properties().useBlockDescriptionPrefix());
@@ -43,6 +48,19 @@ public final class ModItems {
             properties -> new BlockItem(ModBlocks.LANTERN_CHANDELIER, properties),
             new Item.Properties().useBlockDescriptionPrefix());
 
+    public static final Item DECO_POT = register("deco_pot",
+            properties -> new BlockItem(ModBlocks.DECO_POT, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
+    public static final Item DUNGEON_LANTERN = register("dungeon_lantern",
+            properties -> new BlockItem(ModBlocks.DUNGEON_LANTERN, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
+    public static final Item DUNGEON_SOUL_LANTERN = register("dungeon_soul_lantern",
+            properties -> new BlockItem(ModBlocks.DUNGEON_SOUL_LANTERN, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
+    //Keys
     public static final Item DUNGEON_KEY = register("dungeon_key", Item::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.EPIC));
 

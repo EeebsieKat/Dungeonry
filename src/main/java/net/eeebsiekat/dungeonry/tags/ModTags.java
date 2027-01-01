@@ -9,4 +9,7 @@ import net.eeebsiekat.dungeonry.Dungeonry;
 public final class ModTags {
     public static final TagKey<Item> SKYWARD_ENCHANTABLE =
             TagKey.create(Registries.ITEM, Dungeonry.id("enchantable/skyward"));
+
+    public static final TagKey<Item> RACKABLE =
+            TagKey.create(Registries.ITEM, Dungeonry.id("rackable"));
 }

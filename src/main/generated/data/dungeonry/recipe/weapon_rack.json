@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "minecraft:stick",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "W W",
+    "W#W"
+  ],
+  "result": {
+    "id": "dungeonry:weapon_rack"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "input": "minecraft:decorated_pot",
+  "material": "minecraft:clay_ball",
+  "result": { "id": "dungeonry:deco_pot" }
+}

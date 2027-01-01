@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.eeebsiekat.dungeonry.client.hud.DungeonMapHud;
 import net.eeebsiekat.dungeonry.client.hud.DungeonMapOverlay;
+import net.eeebsiekat.dungeonry.client.render.block.WeaponRackRenderer;
 import net.eeebsiekat.dungeonry.client.screen.ClearScreen;
 import net.eeebsiekat.dungeonry.client.screen.PauseButtons;
 import net.eeebsiekat.dungeonry.network.*;
@@ -60,6 +61,9 @@ public class DungeonryClient implements ClientModInitializer {
         BlockEntityRenderers.register(
                 (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
                 ModBlockEntities.DUNGEON_DOOR, DungeonDoorRenderer::new);
+        BlockEntityRenderers.register(
+                (WritableRegistry<BlockEntityRendererProvider<?,?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                ModBlockEntities.WEAPON_RACK, WeaponRackRenderer::new);
     }
 
     private static void registerNetworking() {
