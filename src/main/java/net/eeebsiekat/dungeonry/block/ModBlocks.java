@@ -86,6 +86,11 @@ public final class ModBlocks {
                     .noOcclusion()
                     .noCollision());
 
+    public static final Block IRON_GRATE = register("iron_grate", Block::new,
+            BlockBehaviour.Properties.of()
+                    .strength(3.0F, 6.0F)
+                    .sound(BlockSoundSets.IRON));
+
     private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Dungeonry.id(name));
         return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));

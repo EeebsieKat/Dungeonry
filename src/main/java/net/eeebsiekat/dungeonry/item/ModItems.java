@@ -60,6 +60,10 @@ public final class ModItems {
             properties -> new BlockItem(ModBlocks.DUNGEON_SOUL_LANTERN, properties),
             new Item.Properties().useBlockDescriptionPrefix());
 
+    public static final Item IRON_GRATE = register("iron_grate",
+            properties -> new BlockItem(ModBlocks.IRON_GRATE, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
     //Keys
     public static final Item DUNGEON_KEY = register("dungeon_key", Item::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.EPIC));

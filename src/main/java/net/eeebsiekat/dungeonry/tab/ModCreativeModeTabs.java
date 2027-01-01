@@ -25,6 +25,7 @@ public final class ModCreativeModeTabs {
             entries.accept(ModItems.DECO_POT);
             entries.accept(ModItems.DUNGEON_LANTERN);
             entries.accept(ModItems.DUNGEON_SOUL_LANTERN);
+            entries.accept(ModItems.IRON_GRATE);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(ModItems.DUNGEON_KEY);
