@@ -21,5 +21,7 @@ public class ModBlockTagsProvider extends FabricTagsProvider.BlockTagsProvider {
         builder(BlockTags.MINEABLE_WITH_AXE)
                 .add(BuiltInRegistries.BLOCK.getResourceKey(ModBlocks.BOUNTY_BOARD).orElseThrow())
                 .add(BuiltInRegistries.BLOCK.getResourceKey(ModBlocks.WEAPON_RACK).orElseThrow());
+        builder(BlockTags.MINEABLE_WITH_PICKAXE)
+                .add(BuiltInRegistries.BLOCK.getResourceKey(ModBlocks.IRON_GRATE).orElseThrow());
     }
 }

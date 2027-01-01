@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.WaterloggedTransparentBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -86,10 +87,11 @@ public final class ModBlocks {
                     .noOcclusion()
                     .noCollision());
 
-    public static final Block IRON_GRATE = register("iron_grate", Block::new,
+    public static final Block IRON_GRATE = register("iron_grate", WaterloggedTransparentBlock::new,
             BlockBehaviour.Properties.of()
                     .strength(3.0F, 6.0F)
-                    .sound(BlockSoundSets.IRON));
+                    .sound(BlockSoundSets.IRON)
+                    .noOcclusion());
 
     private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Dungeonry.id(name));

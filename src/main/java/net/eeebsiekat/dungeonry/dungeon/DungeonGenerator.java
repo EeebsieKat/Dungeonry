@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import net.eeebsiekat.dungeonry.block.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -253,7 +254,7 @@ final class DungeonGenerator {
             setBlock(level, pos.relative(front), plug.nbt().getStringOr("final_state", "minecraft:air"));
             openDoors.remove(door);
 
-            return room.filterBlocks(corner, settings, Blocks.IRON_BARS).stream()
+            return room.filterBlocks(corner, settings, ModBlocks.IRON_GRATE).stream()
                     .map(StructureTemplate.StructureBlockInfo::pos)
                     .toList();
         }

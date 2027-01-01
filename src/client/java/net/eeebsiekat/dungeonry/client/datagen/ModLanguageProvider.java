@@ -22,6 +22,7 @@ public class ModLanguageProvider extends FabricLanguageProvider {
         translations.add(ModBlocks.DUNGEON_DOOR, "Dungeon Door");
         translations.add(ModBlocks.WEAPON_RACK, "Weapon Rack");
         translations.add(ModItems.WINTERHORN_SPEAR, "Winterhorn Spear");
+        translations.add(ModItems.SWORDBOARD, "Swordboard");
         translations.add(ModItems.DUNGEON_KEY, "Dungeon Key");
         translations.add(ModItems.PRACTICE_DUMMY, "Practice Dummy");
         translations.add(ModEntities.PRACTICE_DUMMY, "Practice Dummy");
@@ -34,6 +35,7 @@ public class ModLanguageProvider extends FabricLanguageProvider {
         translations.add(ModBlocks.DECO_POT, "Decorative Pot");
         translations.add(ModBlocks.DUNGEON_LANTERN, "Dungeon Lantern");
         translations.add(ModBlocks.DUNGEON_SOUL_LANTERN, "Dungeon Soul Lantern");
+        translations.add(ModBlocks.IRON_GRATE, "Iron Grate");
 
         //Utility
         translations.add("key.dungeonry.expand_map", "Expand Dungeon Map");

@@ -20,5 +20,6 @@ public class ModBlockLootTableProvider extends FabricBlockLootSubProvider {
         dropSelf(ModBlocks.WEAPON_RACK);
         dropSelf(ModBlocks.DUNGEON_LANTERN);
         dropSelf(ModBlocks.DUNGEON_SOUL_LANTERN);
+        dropSelf(ModBlocks.IRON_GRATE);
     }
 }
