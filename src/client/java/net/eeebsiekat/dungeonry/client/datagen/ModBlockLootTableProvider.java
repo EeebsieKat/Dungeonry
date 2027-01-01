@@ -21,5 +21,8 @@ public class ModBlockLootTableProvider extends FabricBlockLootSubProvider {
         dropSelf(ModBlocks.DUNGEON_LANTERN);
         dropSelf(ModBlocks.DUNGEON_SOUL_LANTERN);
         dropSelf(ModBlocks.IRON_GRATE);
+        dropSelf(ModBlocks.SHIPS_WHEEL_CHANDELIER);
+        dropSelf(ModBlocks.LANTERN_CHANDELIER);
+        dropSelf(ModBlocks.SHIPS_WHEEL);
     }
 }
