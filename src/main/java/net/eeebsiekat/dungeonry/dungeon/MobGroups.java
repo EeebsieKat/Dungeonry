@@ -25,7 +25,14 @@ final class MobGroups {
         config.putFloat("total_mobs", tier == 1 ? 4 : tier == 2 ? 6 : 10);
         config.putFloat("total_mobs_added_per_player", tier == 3 ? 3 : 2);
         config.putInt("ticks_between_spawn", tier == 1 ? 30 : 20);
-        config.put("loot_tables_to_eject", new ListTag());
+
+        CompoundTag reward = new CompoundTag();
+        reward.putString("data", "dungeonry:spawners/tier" + tier);
+        reward.putInt("weight", 1);
+
+        ListTag rewards = new ListTag();
+        rewards.add(reward);
+        config.put("loot_tables_to_eject", rewards);
 
         ListTag potentials = new ListTag();
 

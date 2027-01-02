@@ -57,6 +57,29 @@ public class ModChestLootProvider extends DungeonLootProvider {
                         potion(Items.SPLASH_POTION, Potions.STRONG_HEALING, 2),
                         item(Items.GOLDEN_APPLE, 2)))
                 .withPool(key(0.01F)));
+
+        output.accept(key("spawners/tier1"), LootTable.lootTable()
+                .withPool(pool(1,
+                        stack(Items.BREAD, 5, 1, 2),
+                        stack(Items.ARROW, 4, 2, 6),
+                        stack(Items.APPLE, 3, 1, 2),
+                        potion(Potions.HEALING, 1))));
+
+        output.accept(key("spawners/tier2"), LootTable.lootTable()
+                .withPool(pool(1,
+                        stack(Items.COOKED_COD, 5, 1, 3),
+                        stack(Items.ARROW, 4, 4, 8),
+                        stack(Items.WIND_CHARGE, 2, 1, 3),
+                        potion(Potions.HEALING, 2),
+                        item(Items.GOLDEN_APPLE, 1))));
+
+        output.accept(key("spawners/tier3"), LootTable.lootTable()
+                .withPool(pool(1,
+                        stack(Items.COOKED_BEEF, 5, 2, 4),
+                        stack(Items.SPECTRAL_ARROW, 3, 4, 8),
+                        stack(Items.WIND_CHARGE, 2, 2, 4),
+                        potion(Potions.STRONG_HEALING, 3),
+                        item(Items.GOLDEN_APPLE, 2))));
     }
 
     private static LootPool.Builder key(float chance) {
