@@ -68,6 +68,20 @@ public final class ModItems {
     public static final Item DUNGEON_KEY = register("dungeon_key", Item::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.EPIC));
 
+    //Loot Chests
+    public static final Item LOOT_CHEST_TIER1 = register("loot_chest_tier1",
+            properties -> new BlockItem(ModBlocks.LOOT_CHEST_TIER1, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+    public static final Item LOOT_CHEST_TIER2 = register("loot_chest_tier2",
+            properties -> new BlockItem(ModBlocks.LOOT_CHEST_TIER2, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+    public static final Item LOOT_CHEST_TIER3 = register("loot_chest_tier3",
+            properties -> new BlockItem(ModBlocks.LOOT_CHEST_TIER3, properties),
+            new Item.Properties().useBlockDescriptionPrefix());
+
+    public static final Item CHEST_SICKLE = register("chest_sickle", Item::new,
+            new Item.Properties().stacksTo(1));
+
     private static Item register(String name, Function<Item.Properties, Item> factory,
                                  Item.Properties properties) {
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Dungeonry.id(name));

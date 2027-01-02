@@ -11,4 +11,5 @@ public class WeaponRackRenderState extends BlockEntityRenderState {
             new ItemStackRenderState(), new ItemStackRenderState()
     };
     public final WeaponRackRenderer.Display[] displays = new WeaponRackRenderer.Display[4];
+    public boolean wall;
 }

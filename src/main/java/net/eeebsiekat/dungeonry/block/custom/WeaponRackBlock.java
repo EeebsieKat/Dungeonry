@@ -18,23 +18,30 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import net.eeebsiekat.dungeonry.block.entity.WeaponRackBlockEntity;
 import net.eeebsiekat.dungeonry.tags.ModTags;
 
+import java.util.Map;
+
 public class WeaponRackBlock extends Block implements EntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 15, 16);
+    public static final BooleanProperty WALL = BooleanProperty.create("wall");
+    private static final Map<Direction, VoxelShape> WALL_SHAPES =
+            Shapes.rotateHorizontal(Block.box(0, 0, 11, 16, 16, 16));
 
     public WeaponRackBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WALL, false));
     }
 
     @Override
@@ -51,7 +58,7 @@ public class WeaponRackBlock extends Block implements EntityBlock {
 
         int aimed = aimedSlot(state, pos, hit);
 
-        for (int i = 0; i < WeaponRackBlockEntity.SLOTS; i++) {
+        for (int i = 0; i < slotCount(state); i++) {
             int slot = aimed ^ i;
 
             if (rack.get(slot).isEmpty()) {
@@ -80,7 +87,7 @@ public class WeaponRackBlock extends Block implements EntityBlock {
 
         int aimed = aimedSlot(state, pos, hit);
 
-        for (int i = 0; i < WeaponRackBlockEntity.SLOTS; i++) {
+        for (int i = 0; i < slotCount(state); i++) {
             int slot = aimed ^ i;
 
             if (!rack.get(slot).isEmpty()) {
@@ -97,9 +104,18 @@ public class WeaponRackBlock extends Block implements EntityBlock {
         return InteractionResult.PASS;
     }
 
+    private static int slotCount(BlockState state) {
+        return state.getValue(WALL) ? 2 : WeaponRackBlockEntity.SLOTS;
+    }
+
     private static int aimedSlot(BlockState state, BlockPos pos, BlockHitResult hit) {
-        Direction facing = state.getValue(FACING);
         Vec3 offset = hit.getLocation().subtract(Vec3.atCenterOf(pos));
+
+        if (state.getValue(WALL)) {
+            return offset.y > 0 ? 1 : 0;
+        }
+
+        Direction facing = state.getValue(FACING);
         boolean front = offset.x * facing.getStepX() + offset.z * facing.getStepZ() > 0;
         boolean upper = offset.y > -1.0 / 16;
 
@@ -108,12 +124,22 @@ public class WeaponRackBlock extends Block implements EntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, WALL);
     }
 
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        Direction face = context.getClickedFace();
+        boolean wall = face.getAxis().isHorizontal();
+
+        return this.defaultBlockState()
+                .setValue(WALL, wall)
+                .setValue(FACING, wall ? face : context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(WALL) ? WALL_SHAPES.get(state.getValue(FACING)) : SHAPE;
     }
 
     @Override
@@ -124,10 +150,5 @@ public class WeaponRackBlock extends Block implements EntityBlock {
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
-    }
-
-    @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
     }
 }

@@ -2,15 +2,20 @@ package net.eeebsiekat.dungeonry.client;
 
 import java.util.List;
 
+import net.eeebsiekat.dungeonry.block.custom.LootChestBlock;
 import net.eeebsiekat.dungeonry.client.hud.DungeonMapHud;
 import net.eeebsiekat.dungeonry.client.hud.DungeonMapOverlay;
-import net.eeebsiekat.dungeonry.client.render.block.WeaponRackRenderer;
+import net.eeebsiekat.dungeonry.client.render.block.*;
 import net.eeebsiekat.dungeonry.client.screen.ClearScreen;
 import net.eeebsiekat.dungeonry.client.screen.PauseButtons;
+import net.eeebsiekat.dungeonry.item.ModItems;
 import net.eeebsiekat.dungeonry.network.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -27,13 +32,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.eeebsiekat.dungeonry.Dungeonry;
 import net.eeebsiekat.dungeonry.block.entity.ModBlockEntities;
 import net.eeebsiekat.dungeonry.client.hud.PartyHud;
-import net.eeebsiekat.dungeonry.client.render.block.DungeonDoorModel;
-import net.eeebsiekat.dungeonry.client.render.block.DungeonDoorRenderer;
 import net.eeebsiekat.dungeonry.client.render.entity.PracticeDummyModel;
 import net.eeebsiekat.dungeonry.client.render.entity.PracticeDummyRenderer;
 import net.eeebsiekat.dungeonry.client.screen.BoardScreen;
 import net.eeebsiekat.dungeonry.client.screen.LobbyScreen;
 import net.eeebsiekat.dungeonry.entity.custom.PracticeDummy;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.phys.BlockHitResult;
 
 public class DungeonryClient implements ClientModInitializer {
 
@@ -48,6 +54,7 @@ public class DungeonryClient implements ClientModInitializer {
         DungeonMapOverlay.register();
         PauseButtons.register();
         ModKeys.register();
+        ClientPreAttackCallback.EVENT.register(DungeonryClient::hitLootChest);
     }
 
     private static void registerRenderers() {
@@ -64,6 +71,10 @@ public class DungeonryClient implements ClientModInitializer {
         BlockEntityRenderers.register(
                 (WritableRegistry<BlockEntityRendererProvider<?,?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
                 ModBlockEntities.WEAPON_RACK, WeaponRackRenderer::new);
+        ModelLayerRegistry.registerModelLayer(LootChestModel.LAYER, LootChestModel::createBodyLayer);
+        BlockEntityRenderers.register(
+                (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                ModBlockEntities.LOOT_CHEST, LootChestRenderer::new);
     }
 
     private static void registerNetworking() {
@@ -90,5 +101,20 @@ public class DungeonryClient implements ClientModInitializer {
                 pendingClear = null;
             }
         });
+    }
+
+    private static boolean hitLootChest(Minecraft client, LocalPlayer player, int clickCount) {
+        if (!player.getMainHandItem().is(ModItems.CHEST_SICKLE)
+                || !(client.hitResult instanceof BlockHitResult hit)
+                || !(client.level.getBlockState(hit.getBlockPos()).getBlock() instanceof LootChestBlock)) {
+            return false;
+        }
+
+        if (clickCount != 0) {
+            client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+            player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+        }
+
+        return true;
     }
 }

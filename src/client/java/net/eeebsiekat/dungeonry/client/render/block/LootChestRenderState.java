@@ -1,0 +1,10 @@
+package net.eeebsiekat.dungeonry.client.render.block;
+
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.core.Direction;
+
+public class LootChestRenderState extends BlockEntityRenderState {
+    public Direction facing = Direction.NORTH;
+    public float openness;
+    public int tier = 1;
+}

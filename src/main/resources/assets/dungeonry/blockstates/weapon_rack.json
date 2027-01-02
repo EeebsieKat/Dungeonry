@@ -1,8 +1,12 @@
 {
   "variants": {
-    "facing=north": { "model": "dungeonry:block/weapon_rack" },
-    "facing=east": { "model": "dungeonry:block/weapon_rack", "y": 90 },
-    "facing=south": { "model": "dungeonry:block/weapon_rack", "y": 180 },
-    "facing=west": { "model": "dungeonry:block/weapon_rack", "y": 270 }
+    "facing=north,wall=false": { "model": "dungeonry:block/weapon_rack" },
+    "facing=east,wall=false": { "model": "dungeonry:block/weapon_rack", "y": 90 },
+    "facing=south,wall=false": { "model": "dungeonry:block/weapon_rack", "y": 180 },
+    "facing=west,wall=false": { "model": "dungeonry:block/weapon_rack", "y": 270 },
+    "facing=north,wall=true": { "model": "dungeonry:block/weapon_rack_wall" },
+    "facing=east,wall=true": { "model": "dungeonry:block/weapon_rack_wall", "y": 90 },
+    "facing=south,wall=true": { "model": "dungeonry:block/weapon_rack_wall", "y": 180 },
+    "facing=west,wall=true": { "model": "dungeonry:block/weapon_rack_wall", "y": 270 }
   }
 }

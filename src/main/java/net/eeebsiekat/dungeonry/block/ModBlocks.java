@@ -93,6 +93,20 @@ public final class ModBlocks {
                     .sound(BlockSoundSets.IRON)
                     .noOcclusion());
 
+    //Loot chests
+    public static final Block LOOT_CHEST_TIER1 = lootChest(1);
+    public static final Block LOOT_CHEST_TIER2 = lootChest(2);
+    public static final Block LOOT_CHEST_TIER3 = lootChest(3);
+
+    private static Block lootChest(int tier) {
+        return register("loot_chest_tier" + tier, props -> new LootChestBlock(props, tier),
+                BlockBehaviour.Properties.of()
+                        .strength(-1.0F, 3600000.0F)
+                        .sound(BlockSoundSets.WOOD)
+                        .noOcclusion()
+                        .noLootTable());
+    }
+
     private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, Dungeonry.id(name));
         return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));

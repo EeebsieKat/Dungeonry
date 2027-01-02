@@ -54,6 +54,15 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                         .unlockedBy("has_goat_horn", has(Items.GOAT_HORN))
                         .save(output);
 
+                shaped(RecipeCategory.TOOLS, ModItems.CHEST_SICKLE)
+                        .pattern(" II")
+                        .pattern("  I")
+                        .pattern(" S ")
+                        .define('I', Items.IRON_INGOT)
+                        .define('S', Items.STICK)
+                        .unlockedBy("has_iron", has(Items.IRON_INGOT))
+                        .save(output);
+
                 shaped(RecipeCategory.MISC, ModItems.PRACTICE_DUMMY)
                         .pattern(" W ")
                         .pattern("#W#")

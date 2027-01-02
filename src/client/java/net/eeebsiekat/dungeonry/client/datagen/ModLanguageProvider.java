@@ -21,6 +21,10 @@ public class ModLanguageProvider extends FabricLanguageProvider {
         translations.add(ModBlocks.BOUNTY_BOARD, "Bounty Board");
         translations.add(ModBlocks.DUNGEON_DOOR, "Dungeon Door");
         translations.add(ModBlocks.WEAPON_RACK, "Weapon Rack");
+        translations.add(ModBlocks.LOOT_CHEST_TIER1, "Loot Chest [T1]");
+        translations.add(ModBlocks.LOOT_CHEST_TIER2, "Loot Chest [T2]");
+        translations.add(ModBlocks.LOOT_CHEST_TIER3, "Loot Chest [T3]");
+        translations.add(ModItems.CHEST_SICKLE, "Chest Sickle");
         translations.add(ModItems.WINTERHORN_SPEAR, "Winterhorn Spear");
         translations.add(ModItems.SWORDBOARD, "Swordboard");
         translations.add(ModItems.DUNGEON_KEY, "Dungeon Key");

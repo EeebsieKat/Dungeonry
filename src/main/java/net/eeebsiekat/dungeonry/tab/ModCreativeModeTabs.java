@@ -17,6 +17,9 @@ public final class ModCreativeModeTabs {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             entries.accept(ModItems.BOUNTY_BOARD);
             entries.accept(ModItems.WEAPON_RACK);
+            entries.accept(ModItems.LOOT_CHEST_TIER1);
+            entries.accept(ModItems.LOOT_CHEST_TIER2);
+            entries.accept(ModItems.LOOT_CHEST_TIER3);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(entries -> {
             entries.accept(ModItems.SHIPS_WHEEL);
@@ -29,6 +32,7 @@ public final class ModCreativeModeTabs {
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(ModItems.DUNGEON_KEY);
+            entries.accept(ModItems.CHEST_SICKLE);
         });
     }
 }

@@ -3,6 +3,7 @@ package net.eeebsiekat.dungeonry.client.render.block;
 import java.util.Map;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.world.item.Items;
 import org.joml.Quaternionf;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -28,6 +29,10 @@ public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEn
             {3.5F, 17.0F, -35},
             {9.2F, 13.0F, -35}
     };
+    private static final float[][] WALL_SLOTS = {
+            {2.5F, 13.3F, 0},
+            {11.5F, 13.3F, 0}
+    };
     private static final float LIFT = 2.0F;
 
     public record Display(ItemDisplayContext context, Quaternionf turn, float scale, float x, float y, float z) {}
@@ -41,7 +46,13 @@ public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEn
                             .rotationX((float) Math.PI)
                             .rotateY((float) Math.PI / 2)
                             .rotateZ((float) Math.PI / 2),
-                    0.65F, 8, 0.8F, 6)
+                    0.65F, 8, 0.8F, 6),
+            Items.TRIDENT, new Display(ItemDisplayContext.NONE,
+                    new Quaternionf()
+                            .rotationX((float) Math.PI)
+                            .rotationY((float) Math.toRadians(180))
+                            .rotateZ((float) Math.PI / 2),
+                    1.3F, 1F, -11F, 0F)
     );
 
     private final ItemModelResolver itemModels;
@@ -60,6 +71,7 @@ public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEn
                                    Vec3 camera, ModelFeatureRenderer.CrumblingOverlay breaking) {
         BlockEntityRenderer.super.extractRenderState(rack, state, partialTick, camera, breaking);
         state.facing = rack.getBlockState().getValue(WeaponRackBlock.FACING);
+        state.wall = rack.getBlockState().getValue(WeaponRackBlock.WALL);
 
         for (int i = 0; i < SLOTS.length; i++) {
             ItemStack stack = rack.get(i);
@@ -76,8 +88,9 @@ public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEn
         poseStack.translate(0.5, 0, 0.5);
         poseStack.rotate(new Quaternionf().rotationY((float) Math.toRadians(180 - state.facing.toYRot())));
         poseStack.translate(-0.5, 0, -0.5);
+        float[][] slots = state.wall ? WALL_SLOTS : SLOTS;
 
-        for (int i = 0; i < SLOTS.length; i++) {
+        for (int i = 0; i < slots.length; i++) {
             Display display = state.displays[i];
 
             if (display == null) {
@@ -85,9 +98,11 @@ public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEn
             }
 
             poseStack.pushPose();
-            poseStack.translate(0.5, SLOTS[i][0] / 16.0, SLOTS[i][1] / 16.0);
-            poseStack.rotate(new Quaternionf().rotationX((float) Math.toRadians(SLOTS[i][2])));
-            poseStack.translate(0, LIFT / 16.0, 0);
+            poseStack.translate(0.5, slots[i][0] / 16.0, slots[i][1] / 16.0);
+            poseStack.rotate(new Quaternionf().rotationX((float) Math.toRadians(slots[i][2])));
+            if (!state.wall) {
+                poseStack.translate(0, LIFT / 16.0, 0);
+            }
 
             if (i >= 2 && display != SPRITE) {
                 poseStack.rotate(new Quaternionf().rotationY((float) Math.PI));

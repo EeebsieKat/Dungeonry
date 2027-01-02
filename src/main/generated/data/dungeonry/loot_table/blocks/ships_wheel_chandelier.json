@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "dungeonry:ships_wheel_chandelier"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}
